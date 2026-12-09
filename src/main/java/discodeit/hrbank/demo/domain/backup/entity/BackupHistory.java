@@ -32,9 +32,17 @@ public class BackupHistory {
     @Column
     private Long fileId;
 
-    public BackupHistory(String worker, Instant startedAt, BackupHistoryStatus status) {
+    public BackupHistory(String worker, Instant startedAt, Instant endedAt, BackupHistoryStatus status) {
         this.worker = worker;
         this.startedAt = startedAt;
+        this.endedAt = endedAt;
         this.status = status;
+    }
+
+    public BackupHistory update(BackupHistoryStatus status, Instant endedAt, Long fileId) {
+        this.status = status;
+        this.endedAt = endedAt;
+        this.fileId = fileId;
+        return this;
     }
 }

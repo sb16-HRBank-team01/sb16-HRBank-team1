@@ -7,6 +7,7 @@ public record BackupHistoryDto(
         String worker,
         Instant startedAtFrom,
         Instant startedAtTo,
-        String status
+        String status,
+        Long fileId
 ) {
 }

@@ -4,15 +4,17 @@ import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
+import discodeit.hrbank.demo.domain.backup.service.BackupService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.Instant;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -21,12 +23,13 @@ import java.time.Instant;
 @RequiredArgsConstructor
 @RequestMapping("/api/backups")
 public class BackupHistoryController {
+    private final BackupService backupService;
     private final BackupHistoryService backupHistoryService;
 
     @PostMapping
     public ResponseEntity<BackupHistoryDto> createBackup(HttpServletRequest request) {
 
-        return ResponseEntity.status(HttpStatus.OK).body(this.backupHistoryService.createBackup(this.extractClientIp(request)));
+        return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runBackup(this.extractClientIp(request)));
     }
 
     private String extractClientIp(HttpServletRequest request) {
