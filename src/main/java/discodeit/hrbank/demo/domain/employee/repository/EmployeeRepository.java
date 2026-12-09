@@ -2,8 +2,12 @@ package discodeit.hrbank.demo.domain.employee.repository;
 
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -28,5 +32,7 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             @Param("toDate") LocalDate toDate
     );
 
+    @EntityGraph(attributePaths = {"department"})
+    @QueryHints(value = @QueryHint(name = HibernateHints.HINT_FETCH_SIZE, value = "1000"))
     Stream<Employee> streamAllBy();
 }
