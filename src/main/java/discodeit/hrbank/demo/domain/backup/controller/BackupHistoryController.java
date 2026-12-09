@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.backup.controller;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
@@ -14,10 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequiredArgsConstructor
@@ -27,7 +25,7 @@ public class BackupHistoryController {
     private final BackupHistoryService backupHistoryService;
 
     @PostMapping
-    public ResponseEntity<BackupHistoryDto> createBackup(HttpServletRequest request) {
+    public ResponseEntity<BackupDto> createBackup(HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runBackup(this.extractClientIp(request)));
     }
