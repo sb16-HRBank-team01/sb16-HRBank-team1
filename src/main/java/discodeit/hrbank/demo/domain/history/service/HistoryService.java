@@ -39,6 +39,41 @@ public class HistoryService {
 
         historyRepository.save(history);
     }
+    @Transactional
+    public void recordUpdated(EmployeeSnapshot berfore, Employee updatedEmployee, String memo, String ipAddress){
+        EmployeeSnapshot after = historyMapper.toSnapshot(updatedEmployee);
+        List<DiffLog> diffs =extractDiffs(berfore,after);
+
+        EmployeeChangeHistory history = EmployeeChangeHistory.builder()
+                .type(ChangeType.UPDATED)
+                .employeeNumber(after.employeeNumber())
+                .employeeName(after.name())
+                .profileImageId(after.profileImageId())
+                .memo(memo)
+                .ipAddress(ipAddress)
+                .build();
+        diffs.forEach(history::addDiffLog);
+        historyRepository.save(history);
+    }
+    @Transactional
+    public void recordDeleted(Employee deletedEmployee, String memo, String ipAddress){
+        EmployeeSnapshot before= historyMapper.toSnapshot(deletedEmployee);
+
+        EmployeeChangeHistory history = EmployeeChangeHistory.builder()
+                .type(ChangeType.DELETED)
+                .employeeNumber(before.employeeNumber())
+                .employeeName(before.name())
+                .profileImageId(before.profileImageId())
+                .memo(memo)
+                .ipAddress(ipAddress)
+                .build();
+
+        List<DiffLog> diffs = extractDiffs(before,null);
+        diffs.forEach(history::addDiffLog);
+
+        historyRepository.save(history);
+    }
+
 
 
     private void addDiffIfChanged(List<DiffLog> diffs, String propertyName, String beforeVal, String afterVal) {
