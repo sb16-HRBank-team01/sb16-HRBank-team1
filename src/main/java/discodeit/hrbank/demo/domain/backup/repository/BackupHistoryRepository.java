@@ -8,4 +8,6 @@ import java.util.Optional;
 
 public interface BackupHistoryRepository extends JpaRepository<BackupHistory, Long> {
     Optional<BackupHistory> findTopByStatusAndWorkerOrderByEndedAtDesc(BackupHistoryStatus status, String worker);
+
+    boolean existsByStatus(BackupHistoryStatus status);
 }

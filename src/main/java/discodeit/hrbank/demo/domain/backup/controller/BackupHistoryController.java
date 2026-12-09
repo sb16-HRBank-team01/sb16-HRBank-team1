@@ -1,7 +1,7 @@
 package discodeit.hrbank.demo.domain.backup.controller;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
-import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
+import discodeit.hrbank.demo.domain.backup.service.BackupService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @RequestMapping("/api/backups")
 public class BackupHistoryController {
-    private final BackupHistoryService backupHistoryService;
+    private final BackupService backupService;
 
     @PostMapping
     public ResponseEntity<BackupHistoryDto> createBackup(HttpServletRequest request) {
 
-        return ResponseEntity.status(HttpStatus.OK).body(this.backupHistoryService.createBackup(this.extractClientIp(request)));
+        return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runBackup(this.extractClientIp(request)));
     }
 
     private String extractClientIp(HttpServletRequest request) {
