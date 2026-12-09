@@ -1,7 +1,6 @@
 package discodeit.hrbank.domain.employee.entity;
 
 import discodeit.hrbank.domain.department.entity.Department;
-import discodeit.hrbank.domain.department.entity.EmployeeStatus;
 import discodeit.hrbank.domain.file.entity.BinaryContent;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -32,6 +31,7 @@ public class Employee {
     private String position;
 
     private LocalDate hireDate;
+    @Enumerated(EnumType.STRING)
     private EmployeeStatus status;
 
     @OneToOne(fetch = FetchType.LAZY)

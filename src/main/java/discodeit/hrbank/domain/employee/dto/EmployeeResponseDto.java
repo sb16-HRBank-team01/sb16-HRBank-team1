@@ -1,10 +1,8 @@
 package discodeit.hrbank.domain.employee.dto;
 
-import discodeit.hrbank.domain.department.entity.EmployeeStatus;
-import discodeit.hrbank.domain.file.entity.BinaryContent;
+import discodeit.hrbank.domain.employee.entity.EmployeeStatus;
 
 import java.time.LocalDate;
-import java.util.UUID;
 
 public record EmployeeResponseDto(
         Long id,
@@ -15,6 +13,6 @@ public record EmployeeResponseDto(
         String departmentName,
         String position,
         LocalDate hireDate,
-        EmployeeStatus employeeStatus,
+        EmployeeStatus status,
         Long profileImageId
 ) {}

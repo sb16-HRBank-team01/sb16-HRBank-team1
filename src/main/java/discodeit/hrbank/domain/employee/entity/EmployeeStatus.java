@@ -1,4 +1,4 @@
-package discodeit.hrbank.domain.department.entity;
+package discodeit.hrbank.domain.employee.entity;
 
 public enum EmployeeStatus {
     ACTIVE,

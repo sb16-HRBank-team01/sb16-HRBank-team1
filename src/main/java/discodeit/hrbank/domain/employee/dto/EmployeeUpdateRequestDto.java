@@ -1,6 +1,6 @@
 package discodeit.hrbank.domain.employee.dto;
 
-import discodeit.hrbank.domain.department.entity.EmployeeStatus;
+import discodeit.hrbank.domain.employee.entity.EmployeeStatus;
 
 import java.time.LocalDate;
 
@@ -10,6 +10,6 @@ public record EmployeeUpdateRequestDto(
     Long departmentId,
     String position,
     LocalDate hireDate,
-    EmployeeStatus employeeStatus,
+    EmployeeStatus status,
     String memo
 ) {}
