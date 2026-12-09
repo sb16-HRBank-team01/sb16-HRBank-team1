@@ -1,7 +1,7 @@
-package discodeit.hrbank.domain.employee.entity;
+package discodeit.hrbank.demo.domain.employee.entity;
 
-import discodeit.hrbank.domain.department.entity.Department;
-import discodeit.hrbank.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import jakarta.persistence.*;
 import lombok.Getter;
 

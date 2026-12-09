@@ -1,6 +1,6 @@
-package discodeit.hrbank.domain.employee.repository;
+package discodeit.hrbank.demo.domain.employee.repository;
 
-import discodeit.hrbank.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

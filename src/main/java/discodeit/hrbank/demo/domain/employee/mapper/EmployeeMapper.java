@@ -1,4 +1,4 @@
-package discodeit.hrbank.domain.employee.mapper;
+package discodeit.hrbank.demo.domain.employee.mapper;
 
 import org.mapstruct.Mapper;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,6 @@
-package discodeit.hrbank.domain.employee.dto;
+package discodeit.hrbank.demo.domain.employee.dto;
 
-import discodeit.hrbank.domain.employee.entity.EmployeeStatus;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 
 import java.time.LocalDate;
 

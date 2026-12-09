@@ -1,4 +1,4 @@
-package discodeit.hrbank.domain.file.entity;
+package discodeit.hrbank.demo.domain.file.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
