@@ -1,0 +1,40 @@
+package discodeit.hrbank.demo.domain.dashboard.controller;
+
+import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
+import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+
+import lombok.RequiredArgsConstructor;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/employees")
+public class DashboardController implements DashboardApi {
+
+    private final DashboardService dashboardService;
+
+    @Override
+    @GetMapping("/count")
+    public Long countEmployees(
+            @RequestParam(required = false)
+            EmployeeStatus status,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fromDate,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate toDate
+    ) {
+        return dashboardService.countEmployees(status, fromDate, toDate);
+    }
+}
