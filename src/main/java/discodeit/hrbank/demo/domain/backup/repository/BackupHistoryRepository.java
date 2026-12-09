@@ -1,0 +1,13 @@
+package discodeit.hrbank.demo.domain.backup.repository;
+
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface BackupHistoryRepository extends JpaRepository<BackupHistory, Long> {
+    Optional<BackupHistory> findTopByStatusAndWorkerOrderByEndedAtDesc(BackupHistoryStatus status, String worker);
+
+    boolean existsByStatus(BackupHistoryStatus status);
+}

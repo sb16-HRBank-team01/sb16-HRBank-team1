@@ -21,3 +21,5 @@ spring:
       mode: always
       schema-locations: classpath:schema.sql
       continue-on-error: false
+      data-locations: classpath:data.sql
+      encoding: UTF-8
