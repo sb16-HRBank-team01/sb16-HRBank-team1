@@ -11,25 +11,26 @@ import java.time.Instant;
 @Getter
 @NoArgsConstructor
 public class BackupHistory {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     @Column(length = 100, nullable = false)
-    String worker;
+    private String worker;
 
     @Column(nullable = false)
-    Instant startedAt;
+    private Instant startedAt;
 
     @Column
-    Instant finishedAt;
+    private Instant endedAt;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
-    BackupHistoryStatus status;
+    private BackupHistoryStatus status;
 
     // File의 외래키 설정 예정
     @Column
-    Long fileId;
+    private Long fileId;
 
     public BackupHistory(String worker, Instant startedAt, BackupHistoryStatus status) {
         this.worker = worker;

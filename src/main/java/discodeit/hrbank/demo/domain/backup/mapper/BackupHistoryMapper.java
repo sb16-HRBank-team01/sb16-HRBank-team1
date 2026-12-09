@@ -8,7 +8,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface BackupHistoryMapper {
     @Mapping(target = "startedAtFrom", source = "startedAt")
-    @Mapping(target = "startedAtTo", source = "finishedAt")
+    @Mapping(target = "startedAtTo", source = "endedAt")
     @Mapping(target = "status", expression = "java(backupHistory.getStatus().getLabel())")
     BackupHistoryDto toDto(BackupHistory backupHistory);
 }
