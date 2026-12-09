@@ -8,9 +8,9 @@ import lombok.Getter;
 
 @Getter
 @Entity
-@Table(name = "file")
+@Table(name = "files")
 public class BinaryContent {
     @Id
-    @Column(name = "file_id")
+    @Column(name = "id")
     private Long id;
 }
