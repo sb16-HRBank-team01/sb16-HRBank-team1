@@ -19,6 +19,7 @@ public record BackupHistorySearchRequestDto(
 ) {
     private static final int MAX_PAGE_SIZE = 100;
 
+    // 종료 시간이 없는 데이터의 커서를 실제 null과 구분하기 위해 사용한다.
     public static final String NULL_CURSOR = "null";
 
     public enum SortField {
@@ -26,8 +27,8 @@ public record BackupHistorySearchRequestDto(
         ENDED_AT,
         STATUS;
 
-        public static SortField from(String value) {
-            return switch (value) {
+        public static SortField fromFieldName(String fieldName) {
+            return switch (fieldName) {
                 case "startedAt" -> STARTED_AT;
                 case "endedAt" -> ENDED_AT;
                 case "status" -> STATUS;
@@ -39,12 +40,52 @@ public record BackupHistorySearchRequestDto(
     }
 
     public BackupHistorySearchRequestDto {
+        validatePageSize(size);
+        validateStartedAtRange(startedAtFrom, startedAtTo);
+        validatePagination(idAfter, cursor, sortField);
+    }
+
+    public static BackupHistorySearchRequestDto fromSearchParameters(
+            String worker,
+            String status,
+            Instant startedAtFrom,
+            Instant startedAtTo,
+            Long idAfter,
+            String cursor,
+            int size,
+            String sortField,
+            String sortDirection
+    ) {
+        BackupHistoryStatus backupStatus =
+                status == null || status.isBlank()
+                        ? null
+                        : BackupHistoryStatus.valueOf(status);
+
+        return new BackupHistorySearchRequestDto(
+                worker,
+                backupStatus,
+                startedAtFrom,
+                startedAtTo,
+                idAfter,
+                cursor,
+                size,
+                SortField.fromFieldName(sortField),
+                Sort.Direction.fromString(sortDirection)
+        );
+    }
+
+    private static void validatePageSize(int size) {
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new IllegalArgumentException(
                     "size는 1 이상 100 이하여야 합니다."
             );
         }
+    }
 
+    private static void validateStartedAtRange(
+            Instant startedAtFrom,
+            Instant startedAtTo
+    ) {
         if (startedAtFrom != null
                 && startedAtTo != null
                 && startedAtFrom.isAfter(startedAtTo)) {
@@ -52,7 +93,14 @@ public record BackupHistorySearchRequestDto(
                     "시작 시간 범위가 올바르지 않습니다."
             );
         }
+    }
 
+    private static void validatePagination(
+            Long idAfter,
+            String cursor,
+            SortField sortField
+    ) {
+        // 동일한 정렬 값을 가진 데이터를 구분하기 위해 두 값을 함께 전달받는다.
         if ((idAfter == null) != (cursor == null)) {
             throw new IllegalArgumentException(
                     "cursor와 idAfter는 함께 전달해야 합니다."
@@ -68,35 +116,6 @@ public record BackupHistorySearchRequestDto(
         if (cursor != null) {
             validateCursor(cursor, sortField);
         }
-    }
-
-    public static BackupHistorySearchRequestDto from(
-            String worker,
-            String status,
-            Instant startedAtFrom,
-            Instant startedAtTo,
-            Long idAfter,
-            String cursor,
-            int size,
-            String sortField,
-            String sortDirection
-    ) {
-        BackupHistoryStatus parsedStatus =
-                status == null || status.isBlank()
-                        ? null
-                        : BackupHistoryStatus.valueOf(status);
-
-        return new BackupHistorySearchRequestDto(
-                worker,
-                parsedStatus,
-                startedAtFrom,
-                startedAtTo,
-                idAfter,
-                cursor,
-                size,
-                SortField.from(sortField),
-                Sort.Direction.fromString(sortDirection)
-        );
     }
 
     private static void validateCursor(

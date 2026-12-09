@@ -1,6 +1,9 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
+import discodeit.hrbank.demo.domain.backup.dto.BackupDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
+import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 
 @Service
 @Transactional
@@ -37,5 +41,71 @@ public class BackupHistoryService {
 
         BackupHistory backupHistory = new BackupHistory(remoteAddr, Instant.now(), BackupHistoryStatus.IN_PROGRESS);
         return this.backupHistoryMapper.toDto(this.backupHistoryRepository.save(backupHistory));
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponseBackupDto findAllBackupHistories(
+            BackupHistorySearchRequestDto request
+    ) {
+        List<BackupHistory> backupHistories =
+                backupHistoryRepository.findBySearchCondition(request);
+
+        boolean hasNext =
+                backupHistories.size() > request.size();
+
+        // 다음 페이지 확인용으로 추가 조회한 데이터는 응답에서 제외한다.
+        List<BackupHistory> pageContent = backupHistories.subList(
+                0,
+                Math.min(backupHistories.size(), request.size())
+        );
+
+        List<BackupDto> content = pageContent.stream()
+                .map(backupHistoryMapper::toBackupDto)
+                .toList();
+
+        BackupHistory lastBackupHistory = hasNext
+                ? pageContent.get(pageContent.size() - 1)
+                : null;
+
+        String nextCursor = lastBackupHistory == null
+                ? null
+                : createNextCursor(
+                lastBackupHistory,
+                request.sortField()
+        );
+
+        Long nextIdAfter = lastBackupHistory == null
+                ? null
+                : lastBackupHistory.getId();
+
+        long totalElements =
+                backupHistoryRepository.countBySearchCondition(request);
+
+        return new CursorPageResponseBackupDto(
+                content,
+                nextCursor,
+                nextIdAfter,
+                request.size(),
+                totalElements,
+                hasNext
+        );
+    }
+
+    private String createNextCursor(
+            BackupHistory backupHistory,
+            BackupHistorySearchRequestDto.SortField sortField
+    ) {
+        return switch (sortField) {
+            case STARTED_AT ->
+                    backupHistory.getStartedAt().toString();
+
+            case ENDED_AT ->
+                    backupHistory.getEndedAt() == null
+                            ? BackupHistorySearchRequestDto.NULL_CURSOR
+                            : backupHistory.getEndedAt().toString();
+
+            case STATUS ->
+                    backupHistory.getStatus().name();
+        };
     }
 }
