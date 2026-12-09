@@ -71,6 +71,7 @@ public class BackupHistoryService {
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
         history.update(BackupHistoryStatus.FAILED, Instant.now(), fileId);
     }
+
     @Transactional(readOnly = true)
     public CursorPageResponseBackupDto findAllBackupHistories(
             BackupHistorySearchRequestDto request
@@ -124,16 +125,13 @@ public class BackupHistoryService {
             BackupHistorySearchRequestDto.SortField sortField
     ) {
         return switch (sortField) {
-            case STARTED_AT ->
-                    backupHistory.getStartedAt().toString();
+            case STARTED_AT -> backupHistory.getStartedAt().toString();
 
-            case ENDED_AT ->
-                    backupHistory.getEndedAt() == null
-                            ? BackupHistorySearchRequestDto.NULL_CURSOR
-                            : backupHistory.getEndedAt().toString();
+            case ENDED_AT -> backupHistory.getEndedAt() == null
+                    ? BackupHistorySearchRequestDto.NULL_CURSOR
+                    : backupHistory.getEndedAt().toString();
 
-            case STATUS ->
-                    backupHistory.getStatus().name();
+            case STATUS -> backupHistory.getStatus().name();
         };
     }
 
