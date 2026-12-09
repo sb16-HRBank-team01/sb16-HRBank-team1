@@ -54,9 +54,11 @@ public class EmployeeChangeHistory {
     private List<DiffLog> diffLogs = new ArrayList<>();
 
     @Builder
-    public EmployeeChangeHistory(ChangeType type, String employeeNumber, String memo, String ipAddress){
+    public EmployeeChangeHistory(ChangeType type, String employeeNumber, String employeeName, Long profileImageId, String memo, String ipAddress){
         this.type = type;
         this.employeeNumber = employeeNumber;
+        this.employeeName = employeeName;
+        this.profileImageId = profileImageId;
         this.memo = memo;
         this.ipAddress = ipAddress;
     }
