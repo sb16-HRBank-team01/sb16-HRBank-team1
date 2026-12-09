@@ -25,7 +25,7 @@ public class Employee {
     private String email;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "deaprtment_id")
+    @JoinColumn(name = "department_id")
     private Department department;
 
     private String position;
@@ -35,7 +35,7 @@ public class Employee {
     private EmployeeStatus status;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "file_id")
+    @JoinColumn(name = "profile_image_id", unique = true)
     private BinaryContent profileImage;
 
     private Instant createdAt;
