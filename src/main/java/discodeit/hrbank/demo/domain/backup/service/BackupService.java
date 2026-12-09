@@ -13,6 +13,8 @@ import java.nio.file.Path;
 @RequiredArgsConstructor
 public class BackupService {
     private final BackupHistoryService backupHistoryService;
+    private final BackupCsvManager backupCsvManager;
+
 
     public BackupHistoryDto runBackup(String remoteAddr) {
         BackupHistoryDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
@@ -22,7 +24,7 @@ public class BackupService {
 
         Path csvFilePath = null;
         try {
-            csvFilePath = createEmployeeCsvFile();
+            csvFilePath = this.backupCsvManager.exportCsv(historyDto);
 
             // 임시 백업 파일 ID
             // Long backupFileId = this.binaryContentService.save(csvFilePath);
@@ -46,11 +48,6 @@ public class BackupService {
             this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
             throw e;
         }
-    }
-
-    // TODO: CSV 파일 저장
-    private Path createEmployeeCsvFile() {
-        return Path.of("");
     }
 
     // TODO: 에러 로그 파일 저장
