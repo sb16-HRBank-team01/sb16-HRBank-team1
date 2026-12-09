@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.history.dto;
 
-public record DiffDto(
+public record DiffResponseDto(
         String propertyName,
         String before,
         String after
