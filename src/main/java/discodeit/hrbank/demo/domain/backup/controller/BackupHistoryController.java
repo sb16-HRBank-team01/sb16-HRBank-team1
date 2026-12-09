@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.backup.controller;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
@@ -25,7 +25,7 @@ public class BackupHistoryController {
     private final BackupHistoryService backupHistoryService;
 
     @PostMapping
-    public ResponseEntity<BackupDto> createBackup(HttpServletRequest request) {
+    public ResponseEntity<BackupResponseDto> createBackup(HttpServletRequest request) {
 
         return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runBackup(this.extractClientIp(request)));
     }

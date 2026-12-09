@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
@@ -24,7 +24,7 @@ public class BackupHistoryService {
     private final BackupHistoryRepository backupHistoryRepository;
     private final BackupHistoryMapper backupHistoryMapper;
 
-    public BackupDto createBackupHistory(String remoteAddr) {
+    public BackupResponseDto createBackupHistory(String remoteAddr) {
         // 이미 진행중인 백업이 있으면 예외 발생
         if (this.backupHistoryRepository.existsByStatus(BackupHistoryStatus.IN_PROGRESS)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 진행 중인 데이터 백업 작업이 존재합니다.");
@@ -58,7 +58,7 @@ public class BackupHistoryService {
     }
 
     // TODO: fileId를 백업 파일의 ID로 갱신
-    public BackupDto updateToCompleted(Long backupHistoryId, Long fileId) {
+    public BackupResponseDto updateToCompleted(Long backupHistoryId, Long fileId) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
         return this.backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.COMPLETED, Instant.now(), fileId));
@@ -87,7 +87,7 @@ public class BackupHistoryService {
                 Math.min(backupHistories.size(), request.size())
         );
 
-        List<BackupDto> content = pageContent.stream()
+        List<BackupResponseDto> content = pageContent.stream()
                 .map(backupHistoryMapper::toBackupDto)
                 .toList();
 

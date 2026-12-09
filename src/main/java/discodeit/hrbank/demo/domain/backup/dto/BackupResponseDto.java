@@ -2,7 +2,7 @@ package discodeit.hrbank.demo.domain.backup.dto;
 
 import java.time.Instant;
 
-public record BackupDto(
+public record BackupResponseDto(
         Long id,
         String worker,
         Instant startedAt,
