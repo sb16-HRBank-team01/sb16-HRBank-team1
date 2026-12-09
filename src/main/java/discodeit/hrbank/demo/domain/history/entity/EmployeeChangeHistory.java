@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.history.entity;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,9 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "employee_change_histories")
+@Table(
+        name = "employee_change_histories",
+        indexes = {
+                @Index(name = "idx_history_created_at", columnList = "created_at"),
+                @Index(name = "idx_history_employee_number", columnList = "employee_number")
+        })//조회를 위한 인덱스
 @Getter
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
 public class EmployeeChangeHistory {
     @Id
@@ -27,6 +33,12 @@ public class EmployeeChangeHistory {
 
     @Column(name="employee_number",nullable = false, length = 100)
     private String employeeNumber;
+
+    @Column(name = "employee_name", nullable = false, length = 100)
+    private String employeeName;       //직원 삭제 후에도 이력조회 가능하게
+
+    @Column(name = "profile_image_id") //직원 삭제 후에도 이력조회 가능하게
+    private Long profileImageId;
 
     @Column(length =100)
     private String memo;

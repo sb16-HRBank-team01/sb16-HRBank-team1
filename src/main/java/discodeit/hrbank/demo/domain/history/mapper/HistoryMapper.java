@@ -12,6 +12,7 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface HistoryMapper {
+
     @Mapping(source = "beforeValue", target = "before")
     @Mapping(source = "afterValue", target = "after")
     DiffDto toDiffDto(DiffLog diffLog);
@@ -21,16 +22,8 @@ public interface HistoryMapper {
     @Mapping(source = "createdAt", target = "at")
     ChangeLogDto toDto(EmployeeChangeHistory history);
 
-    @Mapping(source = "history.id", target = "id")
-    @Mapping(source = "history.type", target = "type")
-    @Mapping(source = "history.employeeNumber", target = "employeeNumber")
-    @Mapping(source = "history.memo", target = "memo")
-    @Mapping(source = "history.ipAddress", target = "ipAddress")
-    @Mapping(source = "history.createdAt", target = "at")
-    @Mapping(source = "history.diffLogs", target = "diffs")
-    ChangeLogDetailDto toDetailDto(
-            EmployeeChangeHistory history,
-            String employeeName,
-            Long profileImageId
-    );
-}
+    @Mapping(source = "createdAt", target = "at")
+    @Mapping(source = "diffLogs", target = "diffs")
+    ChangeLogDetailDto toDetailDto(EmployeeChangeHistory history);
+} // EmployeeChangeHistory에 employeeName,profileImageId가 직접 포함되어서
+  // 외부에서 파라미터를 받지않고 엔티티 하나로 ChangeLogEdtailDto 바로 변환
