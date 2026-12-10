@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,8 +16,8 @@ public class BackupService {
     private final BackupCsvManager backupCsvManager;
 
 
-    public BackupHistoryDto runBackup(String remoteAddr) {
-        BackupHistoryDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
+    public BackupResponseDto runBackup(String remoteAddr) {
+        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
         if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
             return historyDto;
         }
