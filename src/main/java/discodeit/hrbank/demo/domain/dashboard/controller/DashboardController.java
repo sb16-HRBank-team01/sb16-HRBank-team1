@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.dashboard.controller;
 
 import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
 import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class DashboardController implements DashboardApi {
 
     private final DashboardService dashboardService;
 
+    // 직원 수 조회
     @Override
     @GetMapping("/count")
     public Long countEmployees(
@@ -36,5 +39,18 @@ public class DashboardController implements DashboardApi {
             LocalDate toDate
     ) {
         return dashboardService.countEmployees(status, fromDate, toDate);
+    }
+
+    // 부서별 및 직무별 직원 분포 조회
+    @Override
+    @GetMapping("/stats/distribution")
+    public List<EmployeeDistributionResponseDto> getEmployeeDistribution(
+            @RequestParam(defaultValue = "department")
+            String groupBy,
+
+            @RequestParam(defaultValue = "ACTIVE")
+            EmployeeStatus status
+    ) {
+        return dashboardService.getEmployeeDistribution(groupBy, status);
     }
 }

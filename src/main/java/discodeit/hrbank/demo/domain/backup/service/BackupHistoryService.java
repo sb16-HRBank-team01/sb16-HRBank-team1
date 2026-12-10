@@ -8,6 +8,7 @@ import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
 import discodeit.hrbank.demo.domain.backup.repository.BackupHistoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -134,5 +135,27 @@ public class BackupHistoryService {
         };
     }
 
+    @Transactional(readOnly = true)
+    public BackupResponseDto findLatestBackup(BackupHistoryStatus status) {
+        BackupHistorySearchRequestDto request =
+                new BackupHistorySearchRequestDto(
+                        null,
+                        status,
+                        null,
+                        null,
+                        null,
+                        null,
+                        1,
+                        BackupHistorySearchRequestDto.SortField.ENDED_AT,
+                        Sort.Direction.DESC
+                );
 
+        return backupHistoryRepository.findBySearchCondition(request)
+                .stream()
+                .filter(history -> status != BackupHistoryStatus.COMPLETED
+                        || history.getEndedAt() != null)
+                .findFirst()
+                .map(backupHistoryMapper::toBackupDto)
+                .orElse(null);
+    }
 }
