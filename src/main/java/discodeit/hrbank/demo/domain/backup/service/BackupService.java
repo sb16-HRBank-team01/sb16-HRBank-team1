@@ -15,46 +15,62 @@ public class BackupService {
     private final BackupHistoryService backupHistoryService;
 
     public BackupResponseDto runBackup(String remoteAddr) {
-        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
+        BackupResponseDto historyDto =
+                backupHistoryService.createBackupHistory(remoteAddr);
+
         if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
             return historyDto;
         }
 
         Path csvFilePath = null;
+
         try {
             csvFilePath = createEmployeeCsvFile();
 
-            // 임시 백업 파일 ID
-            // Long backupFileId = this.binaryContentService.save(csvFilePath);
-            Long backupFileId = 1L;
-            return this.backupHistoryService.updateToCompleted(historyDto.id(), backupFileId);
+            Long backupFileId = saveBackupFile(csvFilePath);
 
-        } catch (Exception e) {
-            // 작성 중인 백업 파일 삭제
+            if (backupFileId == null) {
+                throw new IllegalStateException("백업 파일 정보가 존재하지 않습니다.");
+            }
+
+            return backupHistoryService.updateToCompleted(
+                    historyDto.id(),
+                    backupFileId
+            );
+
+        } catch (RuntimeException e) {
             if (csvFilePath != null) {
                 try {
                     Files.deleteIfExists(csvFilePath);
-                } catch (IOException ex) {
-                    throw new RuntimeException(ex);
+                } catch (IOException | SecurityException ex) {
+                    e.addSuppressed(ex);
                 }
             }
 
-            csvFilePath = createErrorLogFile();
-            // 임시 로그 파일 ID
-            // Long errorLogFileId = this.binaryContentService.save(csvFilePath);
-            Long errorLogFileId = 1L;
-            this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
+            try {
+                backupHistoryService.updateToFailed(
+                        historyDto.id(),
+                        null
+                );
+            } catch (RuntimeException ex) {
+                e.addSuppressed(ex);
+            }
+
             throw e;
         }
     }
 
-    // TODO: CSV 파일 저장
+    // TODO: CSV 생성 기능 병합 후 연동
     private Path createEmployeeCsvFile() {
-        return Path.of("");
+        throw new UnsupportedOperationException(
+                "CSV 생성 기능이 아직 연동되지 않았습니다."
+        );
     }
 
-    // TODO: 에러 로그 파일 저장
-    private Path createErrorLogFile() {
-        return Path.of("");
+    // TODO: 파일 관리 기능 병합 후 연동
+    private Long saveBackupFile(Path csvFilePath) {
+        throw new UnsupportedOperationException(
+                "파일 저장 기능이 아직 연동되지 않았습니다."
+        );
     }
 }
