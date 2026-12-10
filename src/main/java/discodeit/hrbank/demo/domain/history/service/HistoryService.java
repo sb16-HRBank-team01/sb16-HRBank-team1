@@ -43,7 +43,7 @@ public class HistoryService {
     public void recordUpdated(EmployeeSnapshot before, Employee updatedEmployee, String memo, String ipAddress){
         EmployeeSnapshot after = historyMapper.toSnapshot(updatedEmployee);
         List<DiffLog> diffs =extractDiffs(before,after);
-        if (diffs.isEmpty()){
+        if (diffs.isEmpty() && (memo == null || memo.isBlank())){
             return;
         }
         EmployeeChangeHistory history = EmployeeChangeHistory.builder()
