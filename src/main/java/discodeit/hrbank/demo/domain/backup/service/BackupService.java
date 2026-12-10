@@ -3,6 +3,7 @@ package discodeit.hrbank.demo.domain.backup.service;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -19,6 +20,7 @@ public class BackupService {
         return runBackup(remoteAddr);
     }
 
+    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
     public BackupResponseDto runBatchBackup() {
         return runBackup("system");
     }
