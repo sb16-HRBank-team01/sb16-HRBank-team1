@@ -6,11 +6,14 @@ import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -140,5 +143,56 @@ public class DepartmentService {
                 );
             }
         }
+    }
+
+    private List<Department> findDepartments(
+            String keyword,
+            String sortField,
+            String sortDirection,
+            String cursor,
+            Long idAfter,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(0, size + 1);
+
+        boolean ascending = "ASC".equals(sortDirection);
+
+        if ("name".equals(sortField)) {
+            if (ascending) {
+                return departmentRepository.findByNameAsc(
+                        keyword,
+                        cursor,
+                        idAfter,
+                        pageable
+                );
+            }
+
+            return departmentRepository.findByNameDesc(
+                    keyword,
+                    cursor,
+                    idAfter,
+                    pageable
+            );
+        }
+
+        LocalDate dateCursor = cursor == null
+                ? null
+                : LocalDate.parse(cursor);
+
+        if (ascending) {
+            return departmentRepository.findByEstablishedDateAsc(
+                    keyword,
+                    dateCursor,
+                    idAfter,
+                    pageable
+            );
+        }
+
+        return departmentRepository.findByEstablishedDateDesc(
+                keyword,
+                dateCursor,
+                idAfter,
+                pageable
+        );
     }
 }
