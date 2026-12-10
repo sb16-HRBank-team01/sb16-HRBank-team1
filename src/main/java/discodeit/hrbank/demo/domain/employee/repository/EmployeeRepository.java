@@ -3,15 +3,20 @@ package discodeit.hrbank.demo.domain.employee.repository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 @Repository
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
@@ -60,4 +65,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<EmployeeDistributionProjection> countByPosition(
             @Param("status") EmployeeStatus status
     );
+
+    @EntityGraph(attributePaths = {"department"})
+    @QueryHints(value = @QueryHint(name = HibernateHints.HINT_FETCH_SIZE, value = "1000"))
+    Stream<Employee> streamAllBy();
 }

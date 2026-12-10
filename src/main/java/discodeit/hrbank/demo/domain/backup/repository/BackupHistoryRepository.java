@@ -7,19 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface BackupHistoryRepository extends JpaRepository<BackupHistory, Long>, BackupHistoryQueryRepository {
-
-    Optional<BackupHistory> findTopByStatusAndWorkerOrderByEndedAtDesc(
-            BackupHistoryStatus status,
-            String worker
-    );
+    Optional<BackupHistory> findTopByStatusOrderByEndedAtDesc(BackupHistoryStatus status);
 
     boolean existsByStatus(BackupHistoryStatus status);
 
-    Optional<BackupHistory> findTopByStatusOrderByStartedAtDescIdDesc(
-            BackupHistoryStatus status
-    );
-
-    Optional<BackupHistory> findTopByStatusAndEndedAtIsNotNullOrderByEndedAtDescIdDesc(
-            BackupHistoryStatus status
-    );
 }

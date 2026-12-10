@@ -7,7 +7,10 @@ import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
 import discodeit.hrbank.demo.domain.backup.repository.BackupHistoryRepository;
+import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,48 +19,41 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class BackupHistoryService {
     private final BackupHistoryRepository backupHistoryRepository;
+    private final EmployeeChangeHistoryRepository changeHistoryRepository;
     private final BackupHistoryMapper backupHistoryMapper;
 
-    public BackupResponseDto createBackupHistory(String remoteAddr) {
+    public BackupResponseDto createBackupHistory(String worker) {
         // 이미 진행중인 백업이 있으면 예외 발생
         if (this.backupHistoryRepository.existsByStatus(BackupHistoryStatus.IN_PROGRESS)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 진행 중인 데이터 백업 작업이 존재합니다.");
         }
 
-        BackupHistory lastBackupHistory =
-                this.backupHistoryRepository.findTopByStatusAndWorkerOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED, "system")
-                        .orElse(null);
+        Instant lastCompletedAt =
+                this.backupHistoryRepository.findTopByStatusOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED).map(BackupHistory::getEndedAt).orElse(null);
+        Instant empLatestUpdatedAt =
+                this.changeHistoryRepository.findTopByOrderByCreatedAtDesc().map(EmployeeChangeHistory::getCreatedAt).orElse(null);
 
-        Instant lastCompletedAt = lastBackupHistory != null ? lastBackupHistory.getEndedAt() : null;
-
-        // TODO: 직원 레포지토리에서 가장 최근 수정 시각 얻기
-        Instant empLatestUpdatedAt = Instant.now();
-
-        // 백업 건너뜀
-        if (lastCompletedAt != null && lastCompletedAt.isAfter(empLatestUpdatedAt)) {
-            Instant currentTime = Instant.now();
+        if (lastCompletedAt == null || (empLatestUpdatedAt != null && lastCompletedAt.isBefore(empLatestUpdatedAt))) {
             BackupHistory backupHistory = new BackupHistory(
-                    "system",
-                    currentTime,
-                    currentTime,
-                    BackupHistoryStatus.SKIPPED);
-
+                    worker,
+                    Instant.now(),
+                    null,
+                    BackupHistoryStatus.IN_PROGRESS);
             return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
         }
 
+        Instant currentTime = Instant.now();
         BackupHistory backupHistory = new BackupHistory(
-                remoteAddr,
-                Instant.now(),
-                null,
-                BackupHistoryStatus.IN_PROGRESS);
-
+                worker,
+                currentTime,
+                currentTime,
+                BackupHistoryStatus.SKIPPED);
         return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
     }
 
@@ -65,7 +61,6 @@ public class BackupHistoryService {
     public BackupResponseDto updateToCompleted(Long backupHistoryId, Long fileId) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
-
         return this.backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.COMPLETED, Instant.now(), fileId));
     }
 
@@ -73,7 +68,6 @@ public class BackupHistoryService {
     public void updateToFailed(Long backupHistoryId, Long fileId) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
-
         history.update(BackupHistoryStatus.FAILED, Instant.now(), fileId);
     }
 
@@ -142,17 +136,24 @@ public class BackupHistoryService {
 
     @Transactional(readOnly = true)
     public BackupResponseDto findLatestBackup(BackupHistoryStatus status) {
-        Optional<BackupHistory> latestBackup;
+        BackupHistorySearchRequestDto request =
+                new BackupHistorySearchRequestDto(
+                        null,
+                        status,
+                        null,
+                        null,
+                        null,
+                        null,
+                        1,
+                        BackupHistorySearchRequestDto.SortField.ENDED_AT,
+                        Sort.Direction.DESC
+                );
 
-        if (status == BackupHistoryStatus.IN_PROGRESS) {
-            latestBackup = backupHistoryRepository
-                    .findTopByStatusOrderByStartedAtDescIdDesc(status);
-        } else {
-            latestBackup = backupHistoryRepository
-                    .findTopByStatusAndEndedAtIsNotNullOrderByEndedAtDescIdDesc(status);
-        }
-
-        return latestBackup
+        return backupHistoryRepository.findBySearchCondition(request)
+                .stream()
+                .filter(history -> status != BackupHistoryStatus.COMPLETED
+                        || history.getEndedAt() != null)
+                .findFirst()
                 .map(backupHistoryMapper::toBackupDto)
                 .orElse(null);
     }
