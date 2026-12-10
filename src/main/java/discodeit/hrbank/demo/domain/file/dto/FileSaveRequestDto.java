@@ -1,4 +1,8 @@
 package discodeit.hrbank.demo.domain.file.dto;
 
-public class FileSaveRequestDto {
+public record FileSaveRequestDto(
+        String fileName,
+        String fileType,
+        byte[] data
+) {
 }
