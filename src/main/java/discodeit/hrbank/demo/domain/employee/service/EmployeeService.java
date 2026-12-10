@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.NoSuchElementException;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -63,12 +62,9 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public EmployeeResponseDto findById(Long id) {
-        Optional<Employee> employee = employeeRepository.findById(id);
-        if(employee.isPresent()) {
-            return employeeMapper.toDto(employee.get());
-        } else {
-            throw new NoSuchElementException("Employee not found");
-        }
+        Employee employee = employeeRepository.findWithDepartmentById(id)
+                .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+        return employeeMapper.toDto(employee);
     }
 
 }
