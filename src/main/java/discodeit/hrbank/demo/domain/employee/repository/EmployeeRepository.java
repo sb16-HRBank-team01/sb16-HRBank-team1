@@ -18,6 +18,8 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     @EntityGraph(attributePaths = {"department"})
     Optional<Employee> findWithDepartmentById(Long id);
 
+    boolean existsByEmailAndIdNot(String email, Long id);
+
     @Query("""
         SELECT COUNT(e)
         FROM Employee e

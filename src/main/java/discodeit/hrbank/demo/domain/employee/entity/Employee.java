@@ -68,4 +68,32 @@ public class Employee {
         String random = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
     }
+
+    public void update(String newName, String newEmail, Department newDepartment, String newPosition, LocalDate newHireDate, EmployeeStatus newStatus, BinaryContent newProfileImage) {
+        boolean anyValueUpdated = false;
+        if (newName != null && !newName.equals(this.name)) {
+            this.name = newName;
+            anyValueUpdated = true;
+        }
+        if (newEmail != null && !newEmail.equals(this.email)) {
+            this.email = newEmail;
+            anyValueUpdated = true;
+        }
+        if (newDepartment != null && !newDepartment.equals(this.department)) {
+            this.department = newDepartment;
+            anyValueUpdated = true;
+        }
+        if (newPosition != null && !newPosition.equals(this.position)) {
+            this.position = newPosition;
+            anyValueUpdated = true;
+        }
+        if (newHireDate != null && !newHireDate.equals(this.hireDate)) {
+            this.hireDate = newHireDate;
+            anyValueUpdated = true;
+        }
+        if (newProfileImage != null && !newProfileImage.equals(this.profileImage)) {
+            this.profileImage = newProfileImage;
+            anyValueUpdated = true;
+        }
+    }
 }

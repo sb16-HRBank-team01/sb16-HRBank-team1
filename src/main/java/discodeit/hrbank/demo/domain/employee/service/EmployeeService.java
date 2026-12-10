@@ -4,7 +4,9 @@ import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.file.dto.BinaryContentCreateRequsetDto;
@@ -15,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.NoSuchElementException;
 
 @Service
@@ -64,6 +67,34 @@ public class EmployeeService {
     public EmployeeResponseDto findById(Long id) {
         Employee employee = employeeRepository.findWithDepartmentById(id)
                 .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+        return employeeMapper.toDto(employee);
+    }
+
+    public EmployeeResponseDto update(Long id, EmployeeUpdateRequestDto employeeUpdateRequestDto, BinaryContentCreateRequsetDto binaryContentCreateRequestDto) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+        String name = employeeUpdateRequestDto.name();
+        String email = employeeUpdateRequestDto.email();
+        Long departmentId = employeeUpdateRequestDto.departmentId();
+        String position = employeeUpdateRequestDto.position();
+        LocalDate hireDate = employeeUpdateRequestDto.hireDate();
+        EmployeeStatus status = employeeUpdateRequestDto.status();
+
+        if (employeeRepository.existsByEmailAndIdNot(email, employee.getId())) {
+            throw new IllegalStateException("Employee email already exists");
+        }
+
+        Department department = employee.getDepartment();
+        if (departmentId != null) {
+            department = departmentRepository.findById(departmentId).orElseThrow(() -> new NoSuchElementException("Department not found"));
+        }
+
+        BinaryContent binaryContent = null;
+
+        BinaryContentResponseDto response = binaryContentMapper.toDto(binaryContent);
+
+        employee.update(name, email, department, position, hireDate, status, binaryContent);
+
         return employeeMapper.toDto(employee);
     }
 
