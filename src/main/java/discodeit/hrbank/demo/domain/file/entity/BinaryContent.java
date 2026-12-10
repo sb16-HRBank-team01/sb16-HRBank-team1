@@ -1,16 +1,41 @@
 package discodeit.hrbank.demo.domain.file.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.CreatedDate;
 
-@Getter
+import java.time.Instant;
+
+@Table(name = "files")
 @Entity
-@Table(name = "file")
+@Getter
+@NoArgsConstructor
 public class BinaryContent {
     @Id
-    @Column(name = "file_id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false)
+    private String fileName;
+
+    @Column(nullable = false)
+    private String fileType;
+
+    @Column(nullable = false)
+    private Long size;
+
+    @Column(nullable = false)
+    private String storagePath;
+
+    @CreatedDate
+    @Column(nullable = false)
+    private Instant createdAt;
+
+    public BinaryContent(String fileName, String fileType, Long size, String storagePath) {
+        this.fileName = fileName;
+        this.fileType = fileType;
+        this.size = size;
+        this.storagePath = storagePath;
+    }
 }
