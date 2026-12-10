@@ -42,7 +42,7 @@ public class BackupCsvManager {
             try (Stream<Employee> employeeStream = employeeRepository.streamAllBy();
                  BufferedWriter writer = Files.newBufferedWriter(tempFile, StandardCharsets.UTF_8)) {
 
-                writer.write("ID,사번,이름,이메일,부서,직급,입사일,고용일,상태,프로필ID,생성일,수정일");
+                writer.write("ID,사번,이름,이메일,부서,직급,입사일,상태,프로필ID,생성일,수정일");
                 writer.newLine();
 
                 Iterator<Employee> iterator = employeeStream.iterator();
@@ -82,7 +82,7 @@ public class BackupCsvManager {
             Path baseDir = Paths.get(".hrbank_log");
             Files.createDirectories(baseDir);
             tempFile = baseDir.resolve(fileName);
-            
+
             log.error("[백업 실패] historyId={}, worker={}, startedAt={}",
                     backupDto.id(), backupDto.worker(), backupDto.startedAt(), exception);
 

@@ -1,9 +1,11 @@
 package discodeit.hrbank.demo.domain.employee.repository;
 
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import jakarta.persistence.QueryHint;
 import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +14,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -19,17 +22,48 @@ import java.util.stream.Stream;
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     Optional<Employee> findByEmail(String email);
 
+    @EntityGraph(attributePaths = {"department"})
+    Optional<Employee> findWithDepartmentById(Long id);
+
+    // 재직 상태 및 입사일 조건에 따른 직원 수 집계
     @Query("""
-            SELECT COUNT(e)
-            FROM Employee e
-            WHERE (:status IS NULL OR e.status = :status)
-              AND (:fromDate IS NULL OR e.hireDate >= :fromDate)
-              AND e.hireDate <= :toDate
-            """)
+        SELECT COUNT(e)
+        FROM Employee e
+        WHERE (:status IS NULL OR e.status = :status)
+          AND (:fromDate IS NULL OR e.hireDate >= :fromDate)
+          AND e.hireDate <= :toDate
+        """)
     long countEmployees(
             @Param("status") EmployeeStatus status,
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate
+    );
+
+    // 부서별 직원 수 집계
+    @Query("""
+        SELECT d.name AS groupKey,
+            COUNT(e) AS employeeCount
+        FROM Employee e
+        JOIN e.department d
+        WHERE e.status = :status
+        GROUP BY d.name
+        ORDER BY COUNT(e) DESC, d.name ASC
+    """)
+    List<EmployeeDistributionProjection> countByDepartment(
+            @Param("status") EmployeeStatus status
+    );
+
+    // 직무별 직원 수 집계
+    @Query("""
+        SELECT e.position AS groupKey,
+            COUNT(e) AS employeeCount
+        FROM Employee e
+        WHERE e.status = :status
+        GROUP BY e.position
+        ORDER BY COUNT(e) DESC, e.position ASC
+    """)
+    List<EmployeeDistributionProjection> countByPosition(
+            @Param("status") EmployeeStatus status
     );
 
     @EntityGraph(attributePaths = {"department"})
