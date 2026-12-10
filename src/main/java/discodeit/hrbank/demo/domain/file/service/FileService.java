@@ -15,11 +15,16 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @RequiredArgsConstructor
 public class FileService {
 
+    private static final int MAX_FILE_NAME_LENGTH = 255;
+    private static final int MAX_FILE_TYPE_LENGTH = 100;
+
     private final BinaryContentRepository binaryContentRepository;
     private final FileStorage fileStorage;
 
     @Transactional
     public FileSaveResponseDto save(FileSaveRequestDto request) {
+
+        validateRequest(request);
 
         String storagePath = fileStorage.save(request.data());
 
@@ -52,5 +57,64 @@ public class FileService {
                 savedContent.getSize(),
                 savedContent.getCreatedAt()
         );
+    }
+
+    private void validateRequest(FileSaveRequestDto request) {
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "파일 저장 요청은 필수입니다."
+            );
+        }
+
+        String fileName = request.fileName();
+        String fileType = request.fileType();
+
+        if (fileName == null || fileName.isBlank()) {
+            throw new IllegalArgumentException(
+                    "파일명은 필수입니다."
+            );
+        }
+
+        if (fileName.length() > MAX_FILE_NAME_LENGTH) {
+            throw new IllegalArgumentException(
+                    "파일명은 255자 이하여야 합니다."
+            );
+        }
+
+        if (fileName.contains("/") ||
+                fileName.contains("\\") ||
+                fileName.contains(":") ||
+                fileName.equals(".") ||
+                fileName.equals("..") ||
+                fileName.chars().anyMatch(Character::isISOControl)) {
+
+            throw new IllegalArgumentException(
+                    "유효하지 않은 파일명입니다."
+            );
+        }
+
+        if (fileType == null || fileType.isBlank()) {
+            throw new IllegalArgumentException(
+                    "파일 유형은 필수입니다."
+            );
+        }
+
+        if (fileType.length() > MAX_FILE_TYPE_LENGTH) {
+            throw new IllegalArgumentException(
+                    "파일 유형은 100자 이하여야 합니다."
+            );
+        }
+
+        if (fileType.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException(
+                    "유효하지 않은 파일 유형입니다."
+            );
+        }
+
+        if (request.data() == null) {
+            throw new IllegalArgumentException(
+                    "파일 데이터는 필수입니다."
+            );
+        }
     }
 }
