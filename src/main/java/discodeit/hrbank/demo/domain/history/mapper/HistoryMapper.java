@@ -1,10 +1,12 @@
 package discodeit.hrbank.demo.domain.history.mapper;
 
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.DiffResponseDto;
 import discodeit.hrbank.demo.domain.history.entity.DiffLog;
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -12,6 +14,10 @@ import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface HistoryMapper {
+
+    @Mapping(source = "department.name", target = "departmentName")
+    @Mapping(source = "profileImage.id", target = "profileImageId")
+    EmployeeSnapshot toSnapshot(Employee employee);
 
     @Mapping(source = "beforeValue", target = "before")
     @Mapping(source = "afterValue", target = "after")
