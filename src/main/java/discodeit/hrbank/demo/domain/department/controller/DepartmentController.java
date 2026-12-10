@@ -38,6 +38,7 @@ public class DepartmentController implements DepartmentApi {
         return ResponseEntity.ok(response);
     }
 
+    @Override
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable("id") Long id
