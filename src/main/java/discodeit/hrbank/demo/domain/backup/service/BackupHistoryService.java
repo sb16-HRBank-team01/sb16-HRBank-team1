@@ -38,22 +38,21 @@ public class BackupHistoryService {
         Instant empLatestUpdatedAt =
                 this.changeHistoryRepository.findTopByOrderByCreatedAtDesc().map(EmployeeChangeHistory::getCreatedAt).orElse(null);
 
-        // 백업 건너뜀
-        if (empLatestUpdatedAt == null || (lastCompletedAt != null && lastCompletedAt.isAfter(empLatestUpdatedAt))) {
-            Instant currentTime = Instant.now();
+        if (lastCompletedAt == null || (empLatestUpdatedAt != null && lastCompletedAt.isBefore(empLatestUpdatedAt))) {
             BackupHistory backupHistory = new BackupHistory(
                     worker,
-                    currentTime,
-                    currentTime,
-                    BackupHistoryStatus.SKIPPED);
+                    Instant.now(),
+                    null,
+                    BackupHistoryStatus.IN_PROGRESS);
             return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
         }
 
+        Instant currentTime = Instant.now();
         BackupHistory backupHistory = new BackupHistory(
                 worker,
-                Instant.now(),
-                null,
-                BackupHistoryStatus.IN_PROGRESS);
+                currentTime,
+                currentTime,
+                BackupHistoryStatus.SKIPPED);
         return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
     }
 
