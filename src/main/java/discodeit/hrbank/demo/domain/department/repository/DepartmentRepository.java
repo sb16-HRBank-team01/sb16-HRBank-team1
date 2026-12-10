@@ -1,9 +1,12 @@
 package discodeit.hrbank.demo.domain.department.repository;
 
 import discodeit.hrbank.demo.domain.department.entity.Department;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import java.util.List;
 
 public interface DepartmentRepository extends JpaRepository<Department, Long> {
 
@@ -17,4 +20,22 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
                 OR LOWER(d.description) LIKE LOWER(CONCAT('%', :keyword, '%')))
             """)
     long countByKeyword(@Param("keyword") String keyword);
+
+    @Query("""
+            SELECT d
+            FROM Department d
+            WHERE (:keyword IS NULL
+                OR LOWER(d.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(d.description) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            AND (:cursor IS NULL
+                OR d.name > :cursor
+                OR (d.name = :cursor AND d.id > :idAfter))
+            ORDER BY d.name ASC, d.id ASC
+            """)
+    List<Department> findByNameAsc(
+            @Param("keyword") String keyword,
+            @Param("cursor") String cursor,
+            @Param("idAfter") Long idAfter,
+            Pageable pageable
+    );
 }
