@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.NoSuchElementException;
 
@@ -38,6 +39,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException e) {
         log.warn("DB 제약 조건 위반", e);
         return build(HttpStatus.BAD_REQUEST, "필수값이 누락되었거나 중복된 값입니다.", null);
+    }
+
+    // 400: 잘못된 요청 파라미터 및 유효하지 않은 범위
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
+        return build(HttpStatus.BAD_REQUEST, e.getMessage(), null);
+    }
+
+    // 400: 요청 파라미터 타입 및 형식 오류
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return build(
+                HttpStatus.BAD_REQUEST,
+                "요청 파라미터 형식이 올바르지 않습니다.",
+                e.getName()
+        );
     }
 
     // 500: 그 외
