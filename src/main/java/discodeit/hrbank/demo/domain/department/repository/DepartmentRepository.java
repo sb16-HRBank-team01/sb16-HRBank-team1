@@ -38,4 +38,22 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
             @Param("idAfter") Long idAfter,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT d
+            FROM Department d
+            WHERE (:keyword IS NULL
+                OR LOWER(d.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(d.description) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            AND (:cursor IS NULL
+                OR d.name < :cursor
+                OR (d.name = :cursor AND d.id < :idAfter))
+            ORDER BY d.name DESC, d.id DESC
+            """)
+    List<Department> findByNameDesc(
+            @Param("keyword") String keyword,
+            @Param("cursor") String cursor,
+            @Param("idAfter") Long idAfter,
+            Pageable pageable
+    );
 }
