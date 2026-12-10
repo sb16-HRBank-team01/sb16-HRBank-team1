@@ -13,6 +13,12 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
 
     boolean existsByName(String name);
 
+    boolean existsByNameAndIdNot(String name, Long id);
+
+    @Query(value = "SELECT COUNT(*) FROM employees WHERE department_id = :departmentId",
+            nativeQuery = true)
+    long countEmployeesByDepartmentId(@Param("departmentId") Long departmentId);
+
     @Query("""
             SELECT COUNT(d)
             FROM Department d
