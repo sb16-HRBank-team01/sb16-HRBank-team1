@@ -8,7 +8,6 @@ import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
 import discodeit.hrbank.demo.domain.backup.repository.BackupHistoryRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Instant;
 import java.util.NoSuchElementException;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -34,6 +34,7 @@ public class BackupHistoryService {
         BackupHistory lastBackupHistory =
                 this.backupHistoryRepository.findTopByStatusAndWorkerOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED, "system")
                         .orElse(null);
+
         Instant lastCompletedAt = lastBackupHistory != null ? lastBackupHistory.getEndedAt() : null;
 
         // TODO: 직원 레포지토리에서 가장 최근 수정 시각 얻기
@@ -47,6 +48,7 @@ public class BackupHistoryService {
                     currentTime,
                     currentTime,
                     BackupHistoryStatus.SKIPPED);
+
             return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
         }
 
@@ -55,6 +57,7 @@ public class BackupHistoryService {
                 Instant.now(),
                 null,
                 BackupHistoryStatus.IN_PROGRESS);
+
         return this.backupHistoryMapper.toBackupDto(this.backupHistoryRepository.save(backupHistory));
     }
 
@@ -62,6 +65,7 @@ public class BackupHistoryService {
     public BackupResponseDto updateToCompleted(Long backupHistoryId, Long fileId) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
+
         return this.backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.COMPLETED, Instant.now(), fileId));
     }
 
@@ -69,6 +73,7 @@ public class BackupHistoryService {
     public void updateToFailed(Long backupHistoryId, Long fileId) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
+
         history.update(BackupHistoryStatus.FAILED, Instant.now(), fileId);
     }
 
@@ -137,29 +142,17 @@ public class BackupHistoryService {
 
     @Transactional(readOnly = true)
     public BackupResponseDto findLatestBackup(BackupHistoryStatus status) {
-        BackupHistorySearchRequestDto.SortField sortField =
-                status == BackupHistoryStatus.IN_PROGRESS
-                        ? BackupHistorySearchRequestDto.SortField.STARTED_AT
-                        : BackupHistorySearchRequestDto.SortField.ENDED_AT;
+        Optional<BackupHistory> latestBackup;
 
-        BackupHistorySearchRequestDto request =
-                new BackupHistorySearchRequestDto(
-                        null,
-                        status,
-                        null,
-                        null,
-                        null,
-                        null,
-                        1,
-                        sortField,
-                        Sort.Direction.DESC
-                );
+        if (status == BackupHistoryStatus.IN_PROGRESS) {
+            latestBackup = backupHistoryRepository
+                    .findTopByStatusOrderByStartedAtDescIdDesc(status);
+        } else {
+            latestBackup = backupHistoryRepository
+                    .findTopByStatusAndEndedAtIsNotNullOrderByEndedAtDescIdDesc(status);
+        }
 
-        return backupHistoryRepository.findBySearchCondition(request)
-                .stream()
-                .filter(history -> status != BackupHistoryStatus.COMPLETED
-                        || history.getEndedAt() != null)
-                .findFirst()
+        return latestBackup
                 .map(backupHistoryMapper::toBackupDto)
                 .orElse(null);
     }
