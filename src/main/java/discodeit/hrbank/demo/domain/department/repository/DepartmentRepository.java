@@ -93,4 +93,14 @@ public interface DepartmentRepository extends JpaRepository<Department, Long> {
             @Param("idAfter") Long idAfter,
             Pageable pageable
     );
+
+    @Query("""
+            SELECT e.department.id, COUNT(e)
+            FROM Employee e
+            WHERE e.department.id IN :departmentIds
+            GROUP BY e.department.id
+            """)
+    List<Object[]> countEmployeesByDepartmentIds(
+            @Param("departmentIds") List<Long> departmentIds
+    );
 }
