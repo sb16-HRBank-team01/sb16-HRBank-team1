@@ -27,7 +27,7 @@ public class BackupHistoryController {
     @PostMapping
     public ResponseEntity<BackupResponseDto> createBackup(HttpServletRequest request) {
 
-        return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runBackup(this.extractClientIp(request)));
+        return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runManualBackup(this.extractClientIp(request)));
     }
 
     private String extractClientIp(HttpServletRequest request) {

@@ -15,9 +15,16 @@ public class BackupService {
     private final BackupHistoryService backupHistoryService;
     private final BackupCsvManager backupCsvManager;
 
+    public BackupResponseDto runManualBackup(String remoteAddr) {
+        return runBackup(remoteAddr);
+    }
 
-    public BackupResponseDto runBackup(String remoteAddr) {
-        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
+    public BackupResponseDto runBatchBackup() {
+        return runBackup("system");
+    }
+
+    public BackupResponseDto runBackup(String worker) {
+        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
         if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
             return historyDto;
         }
@@ -27,7 +34,6 @@ public class BackupService {
             csvFilePath = this.backupCsvManager.exportCsv(historyDto);
 
             // 임시 백업 파일 ID
-            // Long backupFileId = this.binaryContentService.save(csvFilePath);
             Long backupFileId = 1L;
             return this.backupHistoryService.updateToCompleted(historyDto.id(), backupFileId);
 
@@ -43,7 +49,6 @@ public class BackupService {
 
             csvFilePath = createErrorLogFile();
             // 임시 로그 파일 ID
-            // Long errorLogFileId = this.binaryContentService.save(csvFilePath);
             Long errorLogFileId = 1L;
             this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
             throw e;

@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupHistoryDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import jakarta.persistence.EntityManager;
@@ -30,8 +30,8 @@ public class BackupCsvManager {
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").withZone(ZoneId.of("Asia/Seoul"));
 
     @Transactional(readOnly = true)
-    public Path exportCsv(BackupHistoryDto historyDto) {
-        String fileName = createBackupFileName(historyDto.worker(), historyDto.startedAtFrom());
+    public Path exportCsv(BackupResponseDto historyDto) {
+        String fileName = createBackupFileName(historyDto.worker(), historyDto.startedAt());
         Path tempFile = null;
 
         try {
@@ -75,7 +75,7 @@ public class BackupCsvManager {
     }
 
     private String createBackupFileName(String worker, Instant startedAtFrom) {
-        String backupType = "system".equalsIgnoreCase(worker) ? "auto" : "manual";
+        String backupType = "system".equalsIgnoreCase(worker) ? "batch" : "manual";
         String timestamp = FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
 
         return String.format("hrbank_backup_%s_%s.csv", backupType, timestamp);
