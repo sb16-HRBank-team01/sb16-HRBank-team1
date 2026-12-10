@@ -20,7 +20,7 @@ public class BackupService {
         return runBackup(remoteAddr);
     }
 
-    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
+    //    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
     public BackupResponseDto runBatchBackup() {
         return runBackup("system");
     }
