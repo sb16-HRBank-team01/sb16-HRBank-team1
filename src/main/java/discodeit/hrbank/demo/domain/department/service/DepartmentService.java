@@ -122,6 +122,25 @@ public class DepartmentService {
         return departmentMapper.toDto(department, employeeCount);
     }
 
+    @Transactional
+    public void delete(Long id) {
+        Department department = departmentRepository.findById(id)
+                .orElseThrow(() ->
+                        new NoSuchElementException("존재하지 않는 부서입니다.")
+                );
+
+        long employeeCount =
+                departmentRepository.countEmployeesByDepartmentId(id);
+
+        if (employeeCount > 0) {
+            throw new IllegalArgumentException(
+                    "소속 직원이 존재하는 부서는 삭제할 수 없습니다."
+            );
+        }
+
+        departmentRepository.delete(department);
+    }
+
     @Transactional(readOnly = true)
     public CursorPageResponseDto<DepartmentResponseDto> findAll(
             String nameOrDescription,

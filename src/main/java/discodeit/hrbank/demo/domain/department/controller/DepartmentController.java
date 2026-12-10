@@ -39,6 +39,16 @@ public class DepartmentController implements DepartmentApi {
     }
 
     @Override
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(
+            @PathVariable("id") Long id
+    ) {
+        departmentService.delete(id);
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     @GetMapping
     public ResponseEntity<CursorPageResponseDto<DepartmentResponseDto>> findAll(
             @RequestParam(name = "nameOrDescription", required = false)
