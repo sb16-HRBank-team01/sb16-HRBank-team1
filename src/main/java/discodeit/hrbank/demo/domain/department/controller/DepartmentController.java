@@ -3,6 +3,7 @@ package discodeit.hrbank.demo.domain.department.controller;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.service.DepartmentService;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +21,39 @@ public class DepartmentController {
     ) {
         DepartmentResponseDto response =
                 departmentService.create(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<CursorPageResponseDto<DepartmentResponseDto>> findAll(
+            @RequestParam(name = "nameOrDescription", required = false)
+            String nameOrDescription,
+
+            @RequestParam(name = "sortField", required = false)
+            String sortField,
+
+            @RequestParam(name = "sortDirection", required = false)
+            String sortDirection,
+
+            @RequestParam(name = "cursor", required = false)
+            String cursor,
+
+            @RequestParam(name = "idAfter", required = false)
+            Long idAfter,
+
+            @RequestParam(name = "size", required = false)
+            Integer size
+    ) {
+        CursorPageResponseDto<DepartmentResponseDto> response =
+                departmentService.findAll(
+                        nameOrDescription,
+                        sortField,
+                        sortDirection,
+                        cursor,
+                        idAfter,
+                        size
+                );
 
         return ResponseEntity.ok(response);
     }
