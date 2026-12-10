@@ -1,4 +1,4 @@
-package discodeit.hrbank.demo.domain.global.dto;
+package discodeit.hrbank.demo.global.dto;
 
 import java.util.List;
 

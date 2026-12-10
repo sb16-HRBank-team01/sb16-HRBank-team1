@@ -8,7 +8,7 @@ import java.time.Instant;
 
 @Getter
 @Entity
-@Table(name = "file")
+@Table(name = "files")
 @NoArgsConstructor
 public class BinaryContent {
     @Id

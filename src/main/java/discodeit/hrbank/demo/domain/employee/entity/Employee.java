@@ -69,31 +69,36 @@ public class Employee {
         return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
     }
 
-    public void update(String newName, String newEmail, Department newDepartment, String newPosition, LocalDate newHireDate, EmployeeStatus newStatus, BinaryContent newProfileImage) {
-        boolean anyValueUpdated = false;
+    public boolean update(String newName, String newEmail, Department newDepartment, String newPosition, LocalDate newHireDate, EmployeeStatus newStatus, BinaryContent newProfileImage) {
+        boolean updated = false;
         if (newName != null && !newName.equals(this.name)) {
             this.name = newName;
-            anyValueUpdated = true;
+            updated = true;
         }
         if (newEmail != null && !newEmail.equals(this.email)) {
             this.email = newEmail;
-            anyValueUpdated = true;
+            updated = true;
         }
-        if (newDepartment != null && !newDepartment.equals(this.department)) {
+        if (newDepartment != null && !newDepartment.getId().equals(this.department.getId())) {
             this.department = newDepartment;
-            anyValueUpdated = true;
+            updated = true;
         }
         if (newPosition != null && !newPosition.equals(this.position)) {
             this.position = newPosition;
-            anyValueUpdated = true;
+            updated = true;
         }
         if (newHireDate != null && !newHireDate.equals(this.hireDate)) {
             this.hireDate = newHireDate;
-            anyValueUpdated = true;
+            updated = true;
         }
-        if (newProfileImage != null && !newProfileImage.equals(this.profileImage)) {
+        if (newStatus != null && newStatus != this.status) {
+            this.status = newStatus;
+            updated = true;
+        }
+        if (newProfileImage != null) {
             this.profileImage = newProfileImage;
-            anyValueUpdated = true;
+            updated = true;
         }
+        return updated;
     }
 }
