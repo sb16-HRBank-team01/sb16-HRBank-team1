@@ -2,10 +2,15 @@ package discodeit.hrbank.demo.domain.backup.service;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.service.FileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -13,10 +18,21 @@ import java.nio.file.Path;
 @RequiredArgsConstructor
 public class BackupService {
     private final BackupHistoryService backupHistoryService;
+    private final BackupCsvManager backupCsvManager;
+    private final FileService fileService;
+    private final PlatformTransactionManager transactionManager;
 
-    public BackupResponseDto runBackup(String remoteAddr) {
+    public BackupResponseDto runManualBackup(String remoteAddr) {
+        return runBackup(remoteAddr);
+    }
+
+    public BackupResponseDto runBatchBackup() {
+        return runBackup("system");
+    }
+
+    public BackupResponseDto runBackup(String worker) {
         BackupResponseDto historyDto =
-                backupHistoryService.createBackupHistory(remoteAddr);
+                this.backupHistoryService.createBackupHistory(worker);
 
         if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
             return historyDto;
@@ -25,20 +41,11 @@ public class BackupService {
         Path csvFilePath = null;
 
         try {
-            csvFilePath = createEmployeeCsvFile();
+            csvFilePath = this.backupCsvManager.exportCsv(historyDto);
 
-            Long backupFileId = saveBackupFile(csvFilePath);
+            return completeBackup(historyDto.id(), csvFilePath);
 
-            if (backupFileId == null) {
-                throw new IllegalStateException("백업 파일 정보가 존재하지 않습니다.");
-            }
-
-            return backupHistoryService.updateToCompleted(
-                    historyDto.id(),
-                    backupFileId
-            );
-
-        } catch (RuntimeException e) {
+        } catch (Exception e) {
             if (csvFilePath != null) {
                 try {
                     Files.deleteIfExists(csvFilePath);
@@ -47,30 +54,52 @@ public class BackupService {
                 }
             }
 
-            try {
-                backupHistoryService.updateToFailed(
-                        historyDto.id(),
-                        null
-                );
-            } catch (RuntimeException ex) {
-                e.addSuppressed(ex);
-            }
+            csvFilePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
+
+            // 임시 로그 파일 ID
+            Long errorLogFileId = 1L;
+
+            this.backupHistoryService.updateToFailed(
+                    historyDto.id(),
+                    errorLogFileId
+            );
 
             throw e;
         }
     }
 
-    // TODO: CSV 생성 기능 병합 후 연동
-    private Path createEmployeeCsvFile() {
-        throw new UnsupportedOperationException(
-                "CSV 생성 기능이 아직 연동되지 않았습니다."
-        );
-    }
+    private BackupResponseDto completeBackup(
+            Long backupHistoryId,
+            Path csvFilePath
+    ) {
+        FileSaveRequestDto request;
 
-    // TODO: 파일 관리 기능 병합 후 연동
-    private Long saveBackupFile(Path csvFilePath) {
-        throw new UnsupportedOperationException(
-                "파일 저장 기능이 아직 연동되지 않았습니다."
-        );
+        try {
+            request = new FileSaveRequestDto(
+                    csvFilePath.getFileName().toString(),
+                    "text/csv",
+                    Files.readAllBytes(csvFilePath)
+            );
+        } catch (IOException e) {
+            throw new UncheckedIOException("백업 파일 읽기에 실패했습니다.", e);
+        }
+
+        TransactionTemplate transactionTemplate =
+                new TransactionTemplate(transactionManager);
+
+        return transactionTemplate.execute(status -> {
+            Long backupFileId = fileService.save(request).id();
+
+            try {
+                Files.deleteIfExists(csvFilePath);
+            } catch (IOException e) {
+                throw new UncheckedIOException("임시 CSV 파일 삭제에 실패했습니다.", e);
+            }
+
+            return backupHistoryService.updateToCompleted(
+                    backupHistoryId,
+                    backupFileId
+            );
+        });
     }
 }
