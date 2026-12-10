@@ -40,10 +40,12 @@ public class HistoryService {
         historyRepository.save(history);
     }
     @Transactional
-    public void recordUpdated(EmployeeSnapshot berfore, Employee updatedEmployee, String memo, String ipAddress){
+    public void recordUpdated(EmployeeSnapshot before, Employee updatedEmployee, String memo, String ipAddress){
         EmployeeSnapshot after = historyMapper.toSnapshot(updatedEmployee);
-        List<DiffLog> diffs =extractDiffs(berfore,after);
-
+        List<DiffLog> diffs =extractDiffs(before,after);
+        if (diffs.isEmpty()){
+            return;
+        }
         EmployeeChangeHistory history = EmployeeChangeHistory.builder()
                 .type(ChangeType.UPDATED)
                 .employeeNumber(after.employeeNumber())
@@ -87,36 +89,34 @@ public class HistoryService {
     }
     private List<DiffLog> extractDiffs(EmployeeSnapshot before, EmployeeSnapshot after) {
         List<DiffLog> diffs = new ArrayList<>();
-        Optional<EmployeeSnapshot> beforeSnapshot = Optional.ofNullable(before);
-        Optional<EmployeeSnapshot> afterSnapshot = Optional.ofNullable(after);
 
-        addDiffIfChanged(diffs, "이름",
-                beforeSnapshot.map(EmployeeSnapshot::name).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::name).orElse(null));
+        addDiffIfChanged(diffs, "name",
+                before != null ? before.name() : null,
+                after != null ? after.name() : null);
 
-        addDiffIfChanged(diffs, "이메일",
-                beforeSnapshot.map(EmployeeSnapshot::email).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::email).orElse(null));
+        addDiffIfChanged(diffs, "email",
+                before != null ? before.email() : null,
+                after != null ? after.email() : null);
 
-        addDiffIfChanged(diffs, "부서",
-                beforeSnapshot.map(EmployeeSnapshot::departmentName).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::departmentName).orElse(null));
+        addDiffIfChanged(diffs, "department",
+                before != null ? before.departmentName() : null,
+                after != null ? after.departmentName() : null);
 
-        addDiffIfChanged(diffs, "직함",
-                beforeSnapshot.map(EmployeeSnapshot::position).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::position).orElse(null));
+        addDiffIfChanged(diffs, "position",
+                before != null ? before.position() : null,
+                after != null ? after.position() : null);
 
-        addDiffIfChanged(diffs, "입사일",
-                beforeSnapshot.map(EmployeeSnapshot::hireDate).map(Object::toString).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::hireDate).map(Object::toString).orElse(null));
+        addDiffIfChanged(diffs, "hireDate",
+                before != null && before.hireDate() != null ? before.hireDate().toString() : null,
+                after != null && after.hireDate() != null ? after.hireDate().toString() : null);
 
-        addDiffIfChanged(diffs, "상태",
-                beforeSnapshot.map(EmployeeSnapshot::status).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::status).orElse(null));
+        addDiffIfChanged(diffs, "status",
+                before != null ? before.status() : null,
+                after != null ? after.status() : null);
 
-        addDiffIfChanged(diffs, "프로필 이미지",
-                beforeSnapshot.map(EmployeeSnapshot::profileImageId).map(Object::toString).orElse(null),
-                afterSnapshot.map(EmployeeSnapshot::profileImageId).map(Object::toString).orElse(null));
+        addDiffIfChanged(diffs, "profileImageId",
+                before != null && before.profileImageId() != null ? before.profileImageId().toString() : null,
+                after != null && after.profileImageId() != null ? after.profileImageId().toString() : null);
 
         return diffs;
     }
