@@ -13,8 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -212,5 +214,50 @@ public class DepartmentService {
         }
 
         return List.copyOf(departments);
+    }
+
+    private Map<Long, Long> getEmployeeCountMap(
+            List<Department> departments
+    ) {
+        if (departments.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> departmentIds = departments.stream()
+                .map(Department::getId)
+                .toList();
+
+        List<Object[]> results =
+                departmentRepository.countEmployeesByDepartmentIds(
+                        departmentIds
+                );
+
+        Map<Long, Long> employeeCountMap = new HashMap<>();
+
+        for (Object[] result : results) {
+            Long departmentId = ((Number) result[0]).longValue();
+            Long employeeCount = ((Number) result[1]).longValue();
+
+            employeeCountMap.put(departmentId, employeeCount);
+        }
+
+        return employeeCountMap;
+    }
+
+    private List<DepartmentResponseDto> mapToResponseDtos(
+            List<Department> departments
+    ) {
+        Map<Long, Long> employeeCountMap =
+                getEmployeeCountMap(departments);
+
+        return departments.stream()
+                .map(department -> departmentMapper.toDto(
+                        department,
+                        employeeCountMap.getOrDefault(
+                                department.getId(),
+                                0L
+                        )
+                ))
+                .toList();
     }
 }
