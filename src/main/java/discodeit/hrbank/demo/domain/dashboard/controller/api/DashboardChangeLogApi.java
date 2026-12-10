@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.dashboard.controller.api;
 
+import discodeit.hrbank.demo.global.exception.ErrorResponse;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -33,13 +35,13 @@ public interface DashboardChangeLogApi {
                     responseCode = "400",
                     description = "잘못된 요청 또는 유효하지 않은 날짜 범위",
                     content = @Content(
-                            schema = @Schema(ref = "#/components/schemas/ErrorResponse"),
+                            schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(value = """
                                     {
                                         "timestamp": "2026-12-10T06:00:00Z",
                                         "status": 400,
-                                        "message": "잘못된 요청입니다.",
-                                        "details": "시작 일시는 종료 일시보다 늦을 수 없습니다."
+                                        "message": "시작 일시는 종료 일시보다 늦을 수 없습니다.",
+                                        "details": null
                                     }
                                     """)
                     )
@@ -48,13 +50,13 @@ public interface DashboardChangeLogApi {
                     responseCode = "500",
                     description = "서버 오류",
                     content = @Content(
-                            schema = @Schema(ref = "#/components/schemas/ErrorResponse"),
+                            schema = @Schema(implementation = ErrorResponse.class),
                             examples = @ExampleObject(value = """
                                     {
                                         "timestamp": "2026-12-10T06:00:00Z",
                                         "status": 500,
-                                        "message": "서버 오류가 발생했습니다.",
-                                        "details": "직원 정보 수정 이력 건수 조회에 실패했습니다."
+                                        "message": "서버 내부 오류가 발생했습니다.",
+                                        "details": null
                                     }
                                     """)
                     )
