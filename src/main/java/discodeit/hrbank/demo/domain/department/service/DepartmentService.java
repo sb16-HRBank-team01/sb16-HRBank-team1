@@ -9,9 +9,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+
 @Service
 @RequiredArgsConstructor
 public class DepartmentService {
+
+    private static final int DEFAULT_PAGE_SIZE = 10;
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final DepartmentRepository departmentRepository;
     private final DepartmentMapper departmentMapper;
@@ -51,5 +57,62 @@ public class DepartmentService {
                 departmentRepository.save(department);
 
         return departmentMapper.toDto(savedDepartment, 0L);
+    }
+
+    private void validateListCondition(
+            String sortField,
+            String sortDirection,
+            String cursor,
+            Long idAfter,
+            int size
+    ) {
+        if (!"name".equals(sortField)
+                && !"establishedDate".equals(sortField)) {
+            throw new IllegalArgumentException(
+                    "지원하지 않는 정렬 필드입니다."
+            );
+        }
+
+        if (!"ASC".equals(sortDirection)
+                && !"DESC".equals(sortDirection)) {
+            throw new IllegalArgumentException(
+                    "지원하지 않는 정렬 방향입니다."
+            );
+        }
+
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new IllegalArgumentException(
+                    "페이지 크기는 1 이상 100 이하여야 합니다."
+            );
+        }
+
+        if ((cursor == null) != (idAfter == null)) {
+            throw new IllegalArgumentException(
+                    "cursor와 idAfter는 함께 전달해야 합니다."
+            );
+        }
+
+        if (cursor != null && cursor.isBlank()) {
+            throw new IllegalArgumentException(
+                    "cursor는 비어 있을 수 없습니다."
+            );
+        }
+
+        if (idAfter != null && idAfter <= 0) {
+            throw new IllegalArgumentException(
+                    "idAfter는 양수여야 합니다."
+            );
+        }
+
+        if ("establishedDate".equals(sortField)
+                && cursor != null) {
+            try {
+                LocalDate.parse(cursor);
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException(
+                        "설립일 cursor는 yyyy-MM-dd 형식이어야 합니다."
+                );
+            }
+        }
     }
 }
