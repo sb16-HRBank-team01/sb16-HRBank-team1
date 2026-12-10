@@ -260,4 +260,37 @@ public class DepartmentService {
                 ))
                 .toList();
     }
+
+    private String createNextCursor(
+            List<Department> departments,
+            String sortField,
+            boolean hasNext
+    ) {
+        if (!hasNext || departments.isEmpty()) {
+            return null;
+        }
+
+        Department lastDepartment =
+                departments.get(departments.size() - 1);
+
+        if ("name".equals(sortField)) {
+            return lastDepartment.getName();
+        }
+
+        return lastDepartment.getEstablishedDate().toString();
+    }
+
+    private Long createNextIdAfter(
+            List<Department> departments,
+            boolean hasNext
+    ) {
+        if (!hasNext || departments.isEmpty()) {
+            return null;
+        }
+
+        Department lastDepartment =
+                departments.get(departments.size() - 1);
+
+        return lastDepartment.getId();
+    }
 }
