@@ -5,6 +5,7 @@ import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -63,6 +64,70 @@ public class DepartmentService {
                 departmentRepository.save(department);
 
         return departmentMapper.toDto(savedDepartment, 0L);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponseDto<DepartmentResponseDto> findAll(
+            String nameOrDescription,
+            String sortField,
+            String sortDirection,
+            String cursor,
+            Long idAfter,
+            Integer size
+    ) {
+        int pageSize = resolvePageSize(size);
+
+        String keyword = normalizeKeyword(nameOrDescription);
+        String resolvedSortField = resolveSortField(sortField);
+        String resolvedSortDirection = resolveSortDirection(sortDirection);
+
+        validateListCondition(
+                resolvedSortField,
+                resolvedSortDirection,
+                cursor,
+                idAfter,
+                pageSize
+        );
+
+        List<Department> departments = findDepartments(
+                keyword,
+                resolvedSortField,
+                resolvedSortDirection,
+                cursor,
+                idAfter,
+                pageSize
+        );
+
+        boolean hasNext = hasNextPage(departments, pageSize);
+
+        List<Department> pageContent =
+                extractPageContent(departments, pageSize);
+
+        List<DepartmentResponseDto> content =
+                mapToResponseDtos(pageContent);
+
+        String nextCursor = createNextCursor(
+                pageContent,
+                resolvedSortField,
+                hasNext
+        );
+
+        Long nextIdAfter = createNextIdAfter(
+                pageContent,
+                hasNext
+        );
+
+        long totalElements =
+                departmentRepository.countByKeyword(keyword);
+
+        return new CursorPageResponseDto<>(
+                content,
+                nextCursor,
+                nextIdAfter,
+                pageSize,
+                totalElements,
+                hasNext
+        );
     }
 
     private int resolvePageSize(Integer size) {
