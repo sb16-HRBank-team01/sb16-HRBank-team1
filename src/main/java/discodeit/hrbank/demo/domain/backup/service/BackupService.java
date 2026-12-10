@@ -49,16 +49,11 @@ public class BackupService {
                 }
             }
 
-            csvFilePath = createErrorLogFile();
+            csvFilePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
             // 임시 로그 파일 ID
             Long errorLogFileId = 1L;
             this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
             throw e;
         }
-    }
-
-    // TODO: 에러 로그 파일 저장
-    private Path createErrorLogFile() {
-        return Path.of("");
     }
 }
