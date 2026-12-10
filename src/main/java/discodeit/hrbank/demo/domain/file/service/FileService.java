@@ -5,6 +5,8 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -12,16 +14,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileService {
 
-    private static final int MAX_FILE_NAME_LENGTH = 255;
-    private static final int MAX_FILE_TYPE_LENGTH = 100;
-
     private final BinaryContentRepository binaryContentRepository;
     private final FileStorage fileStorage;
+    private final Validator validator;
 
     @Transactional
     public FileSaveResponseDto save(FileSaveRequestDto request) {
@@ -58,7 +61,7 @@ public class FileService {
                 || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
 
             throw new IllegalStateException(
-                    "파일 저장에는 쓰기 트랜잭션이 필요합니다."
+                    "File saving requires a writable transaction."
             );
         }
     }
@@ -74,7 +77,7 @@ public class FileService {
                                 cleanupFile(storagePath);
                             } else if (status == STATUS_UNKNOWN) {
                                 log.error(
-                                        "트랜잭션 결과를 확인할 수 없습니다. 파일 확인 필요: {}",
+                                        "Unknown transaction status. Check stored file: {}",
                                         storagePath
                                 );
                             }
@@ -92,7 +95,7 @@ public class FileService {
             fileStorage.delete(storagePath);
         } catch (RuntimeException e) {
             log.error(
-                    "파일 정리에 실패했습니다. 저장 경로: {}",
+                    "Failed to clean up file: {}",
                     storagePath,
                     e
             );
@@ -102,24 +105,24 @@ public class FileService {
     private void validateRequest(FileSaveRequestDto request) {
         if (request == null) {
             throw new IllegalArgumentException(
-                    "파일 저장 요청은 필수입니다."
+                    "File save request is required."
             );
+        }
+
+        Set<ConstraintViolation<FileSaveRequestDto>> violations =
+                validator.validate(request);
+
+        if (!violations.isEmpty()) {
+            String message = violations.stream()
+                    .map(ConstraintViolation::getMessage)
+                    .sorted()
+                    .collect(Collectors.joining(", "));
+
+            throw new IllegalArgumentException(message);
         }
 
         String fileName = request.fileName();
         String fileType = request.fileType();
-
-        if (fileName == null || fileName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "파일명은 필수입니다."
-            );
-        }
-
-        if (fileName.length() > MAX_FILE_NAME_LENGTH) {
-            throw new IllegalArgumentException(
-                    "파일명은 255자 이하여야 합니다."
-            );
-        }
 
         if (fileName.contains("/") ||
                 fileName.contains("\\") ||
@@ -129,31 +132,13 @@ public class FileService {
                 fileName.chars().anyMatch(Character::isISOControl)) {
 
             throw new IllegalArgumentException(
-                    "유효하지 않은 파일명입니다."
-            );
-        }
-
-        if (fileType == null || fileType.isBlank()) {
-            throw new IllegalArgumentException(
-                    "파일 유형은 필수입니다."
-            );
-        }
-
-        if (fileType.length() > MAX_FILE_TYPE_LENGTH) {
-            throw new IllegalArgumentException(
-                    "파일 유형은 100자 이하여야 합니다."
+                    "Invalid file name."
             );
         }
 
         if (fileType.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException(
-                    "유효하지 않은 파일 유형입니다."
-            );
-        }
-
-        if (request.data() == null) {
-            throw new IllegalArgumentException(
-                    "파일 데이터는 필수입니다."
+                    "Invalid file type."
             );
         }
     }

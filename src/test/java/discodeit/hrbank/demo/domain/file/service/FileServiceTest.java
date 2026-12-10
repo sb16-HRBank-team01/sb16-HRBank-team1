@@ -6,13 +6,14 @@ import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -32,13 +33,23 @@ class FileServiceTest {
     @Mock
     private FileStorage fileStorage;
 
-    @InjectMocks
     private FileService fileService;
+
+    private ValidatorFactory validatorFactory;
 
     private FileSaveRequestDto request;
 
     @BeforeEach
     void setUp() {
+        validatorFactory =
+                Validation.buildDefaultValidatorFactory();
+
+        fileService = new FileService(
+                binaryContentRepository,
+                fileStorage,
+                validatorFactory.getValidator()
+        );
+
         request = new FileSaveRequestDto(
                 "test.txt",
                 "text/plain",
@@ -53,6 +64,10 @@ class FileServiceTest {
     @AfterEach
     void tearDown() {
         TransactionSynchronizationManager.clear();
+
+        if (validatorFactory != null) {
+            validatorFactory.close();
+        }
     }
 
     @Test
