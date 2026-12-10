@@ -13,11 +13,14 @@ import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.mapper.BinaryContentMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.NoSuchElementException;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
@@ -54,9 +57,18 @@ public class EmployeeService {
                 binaryContent
         );
 
-
         employeeRepository.save(employee);
         return employeeMapper.toDto(employee);
+    }
+
+    @Transactional(readOnly = true)
+    public EmployeeResponseDto findById(Long id) {
+        Optional<Employee> employee = employeeRepository.findById(id);
+        if(employee.isPresent()) {
+            return employeeMapper.toDto(employee.get());
+        } else {
+            throw new NoSuchElementException("Employee not found");
+        }
     }
 
 }
