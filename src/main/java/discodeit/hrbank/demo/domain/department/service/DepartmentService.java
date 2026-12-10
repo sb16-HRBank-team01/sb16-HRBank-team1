@@ -66,8 +66,8 @@ public class DepartmentService {
                         new NoSuchElementException("존재하지 않는 부서입니다.")
                 );
 
-        if (request.isNameProvided()) {
-            String name = request.getName();
+        if (request.nameProvided()) {
+            String name = request.name();
 
             if (name == null || name.isBlank()) {
                 throw new IllegalArgumentException("부서명은 필수입니다.");
@@ -84,8 +84,8 @@ public class DepartmentService {
             department.updateName(name);
         }
 
-        if (request.isDescriptionProvided()) {
-            String description = request.getDescription();
+        if (request.descriptionProvided()) {
+            String description = request.description();
 
             if (description != null && description.length() > 255) {
                 throw new IllegalArgumentException("부서 설명은 255자 이하여야 합니다.");
@@ -94,13 +94,13 @@ public class DepartmentService {
             department.updateDescription(description);
         }
 
-        if (request.isEstablishedDateProvided()) {
-            if (request.getEstablishedDate() == null) {
+        if (request.establishedDateProvided()) {
+            if (request.establishedDate() == null) {
                 throw new IllegalArgumentException("설립일은 필수입니다.");
             }
 
             department.updateEstablishedDate(
-                    request.getEstablishedDate()
+                    request.establishedDate()
             );
         }
 

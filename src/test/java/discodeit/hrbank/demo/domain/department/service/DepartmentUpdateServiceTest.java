@@ -49,14 +49,17 @@ class DepartmentUpdateServiceTest {
 
     @Test
     void updateDepartment() {
-        DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
         LocalDate newDate = LocalDate.of(2026, 12, 10);
 
-        request.setName("기술팀");
-        request.setDescription("기술 관리 담당");
-        request.setEstablishedDate(newDate);
+        DepartmentUpdateRequestDto request =
+                new DepartmentUpdateRequestDto(
+                        "기술팀",
+                        "기술 관리 담당",
+                        newDate,
+                        true,
+                        true,
+                        true
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -73,9 +76,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentPartially() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName("기술팀");
+                new DepartmentUpdateRequestDto(
+                        "기술팀", null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -92,9 +96,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentDescriptionToNull() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setDescription(null);
+                new DepartmentUpdateRequestDto(
+                        null, null, null,
+                        false, true, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -108,9 +113,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentNameToNull() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName(null);
+                new DepartmentUpdateRequestDto(
+                        null, null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -124,9 +130,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentEstablishedDateToNull() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setEstablishedDate(null);
+                new DepartmentUpdateRequestDto(
+                        null, null, null,
+                        false, false, true
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -140,9 +147,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDuplicateDepartmentName() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName("인사팀");
+                new DepartmentUpdateRequestDto(
+                        "인사팀", null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -160,9 +168,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentWithSameName() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName("개발팀");
+                new DepartmentUpdateRequestDto(
+                        "개발팀", null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -178,9 +187,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentWithBlankName() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName(" ");
+                new DepartmentUpdateRequestDto(
+                        " ", null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -194,9 +204,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentWithLongName() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName("a".repeat(101));
+                new DepartmentUpdateRequestDto(
+                        "a".repeat(101), null, null,
+                        true, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -210,9 +221,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentWithLongDescription() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setDescription("a".repeat(256));
+                new DepartmentUpdateRequestDto(
+                        null, "a".repeat(256), null,
+                        false, true, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.of(department));
@@ -226,7 +238,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateNonexistentDepartment() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
+                new DepartmentUpdateRequestDto(
+                        null, null, null,
+                        false, false, false
+                );
 
         when(departmentRepository.findById(departmentId))
                 .thenReturn(Optional.empty());
@@ -240,9 +255,10 @@ class DepartmentUpdateServiceTest {
     @Test
     void updateDepartmentWithEmployeeCount() {
         DepartmentUpdateRequestDto request =
-                new DepartmentUpdateRequestDto();
-
-        request.setName("기술팀");
+                new DepartmentUpdateRequestDto(
+                        "기술팀", null, null,
+                        true, false, false
+                );
 
         DepartmentResponseDto response =
                 new DepartmentResponseDto(

@@ -1,36 +1,64 @@
 package discodeit.hrbank.demo.domain.department.dto;
 
-import com.fasterxml.jackson.annotation.JsonSetter;
-import lombok.Getter;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
+import java.util.Map;
 
-@Getter
-public class DepartmentUpdateRequestDto {
+public record DepartmentUpdateRequestDto(
+        String name,
+        String description,
+        LocalDate establishedDate,
 
-    private String name;
-    private String description;
-    private LocalDate establishedDate;
+        @JsonIgnore
+        @Schema(hidden = true)
+        boolean nameProvided,
 
-    private boolean nameProvided;
-    private boolean descriptionProvided;
-    private boolean establishedDateProvided;
+        @JsonIgnore
+        @Schema(hidden = true)
+        boolean descriptionProvided,
 
-    @JsonSetter("name")
-    public void setName(String name) {
-        this.name = name;
-        this.nameProvided = true;
+        @JsonIgnore
+        @Schema(hidden = true)
+        boolean establishedDateProvided
+) {
+
+    @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+    public static DepartmentUpdateRequestDto from(
+            Map<String, Object> request
+    ) {
+        String name = readString(request, "name");
+        String description = readString(request, "description");
+        String date = readString(request, "establishedDate");
+
+        return new DepartmentUpdateRequestDto(
+                name,
+                description,
+                date == null ? null : LocalDate.parse(date),
+                request.containsKey("name"),
+                request.containsKey("description"),
+                request.containsKey("establishedDate")
+        );
     }
 
-    @JsonSetter("description")
-    public void setDescription(String description) {
-        this.description = description;
-        this.descriptionProvided = true;
-    }
+    private static String readString(
+            Map<String, Object> request,
+            String field
+    ) {
+        Object value = request.get(field);
 
-    @JsonSetter("establishedDate")
-    public void setEstablishedDate(LocalDate establishedDate) {
-        this.establishedDate = establishedDate;
-        this.establishedDateProvided = true;
+        if (value == null) {
+            return null;
+        }
+
+        if (!(value instanceof String text)) {
+            throw new IllegalArgumentException(
+                    field + "는 문자열이어야 합니다."
+            );
+        }
+
+        return text;
     }
 }
