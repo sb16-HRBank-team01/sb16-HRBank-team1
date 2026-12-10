@@ -6,11 +6,13 @@ import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileService {
@@ -25,20 +27,11 @@ public class FileService {
     public FileSaveResponseDto save(FileSaveRequestDto request) {
 
         validateRequest(request);
+        validateTransaction();
 
         String storagePath = fileStorage.save(request.data());
 
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-
-                    @Override
-                    public void afterCompletion(int status) {
-                        if (status == STATUS_ROLLED_BACK) {
-                            fileStorage.delete(storagePath);
-                        }
-                    }
-                }
-        );
+        registerRollbackCleanup(storagePath);
 
         BinaryContent binaryContent = new BinaryContent(
                 request.fileName(),
@@ -57,6 +50,53 @@ public class FileService {
                 savedContent.getSize(),
                 savedContent.getCreatedAt()
         );
+    }
+
+    private void validateTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()
+                || !TransactionSynchronizationManager.isSynchronizationActive()
+                || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+
+            throw new IllegalStateException(
+                    "파일 저장에는 쓰기 트랜잭션이 필요합니다."
+            );
+        }
+    }
+
+    private void registerRollbackCleanup(String storagePath) {
+        try {
+            TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+
+                        @Override
+                        public void afterCompletion(int status) {
+                            if (status == STATUS_ROLLED_BACK) {
+                                cleanupFile(storagePath);
+                            } else if (status == STATUS_UNKNOWN) {
+                                log.error(
+                                        "트랜잭션 결과를 확인할 수 없습니다. 파일 확인 필요: {}",
+                                        storagePath
+                                );
+                            }
+                        }
+                    }
+            );
+        } catch (RuntimeException e) {
+            cleanupFile(storagePath);
+            throw e;
+        }
+    }
+
+    private void cleanupFile(String storagePath) {
+        try {
+            fileStorage.delete(storagePath);
+        } catch (RuntimeException e) {
+            log.error(
+                    "파일 정리에 실패했습니다. 저장 경로: {}",
+                    storagePath,
+                    e
+            );
+        }
     }
 
     private void validateRequest(FileSaveRequestDto request) {
