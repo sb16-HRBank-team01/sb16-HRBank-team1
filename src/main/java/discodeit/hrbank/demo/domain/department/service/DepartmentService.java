@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -57,6 +58,31 @@ public class DepartmentService {
                 departmentRepository.save(department);
 
         return departmentMapper.toDto(savedDepartment, 0L);
+    }
+
+    private int resolvePageSize(Integer size) {
+        return size == null ? DEFAULT_PAGE_SIZE : size;
+    }
+
+    private String normalizeKeyword(String nameOrDescription) {
+        if (nameOrDescription == null
+                || nameOrDescription.isBlank()) {
+            return null;
+        }
+
+        return nameOrDescription.strip();
+    }
+
+    private String resolveSortField(String sortField) {
+        return sortField == null
+                ? "establishedDate"
+                : sortField;
+    }
+
+    private String resolveSortDirection(String sortDirection) {
+        return sortDirection == null
+                ? "ASC"
+                : sortDirection.toUpperCase(Locale.ROOT);
     }
 
     private void validateListCondition(
