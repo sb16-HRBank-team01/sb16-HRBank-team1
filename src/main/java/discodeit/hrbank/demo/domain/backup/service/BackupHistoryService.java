@@ -137,6 +137,11 @@ public class BackupHistoryService {
 
     @Transactional(readOnly = true)
     public BackupResponseDto findLatestBackup(BackupHistoryStatus status) {
+        BackupHistorySearchRequestDto.SortField sortField =
+                status == BackupHistoryStatus.IN_PROGRESS
+                        ? BackupHistorySearchRequestDto.SortField.STARTED_AT
+                        : BackupHistorySearchRequestDto.SortField.ENDED_AT;
+
         BackupHistorySearchRequestDto request =
                 new BackupHistorySearchRequestDto(
                         null,
@@ -146,7 +151,7 @@ public class BackupHistoryService {
                         null,
                         null,
                         1,
-                        BackupHistorySearchRequestDto.SortField.ENDED_AT,
+                        sortField,
                         Sort.Direction.DESC
                 );
 
