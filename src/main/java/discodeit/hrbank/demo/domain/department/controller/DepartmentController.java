@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
+import discodeit.hrbank.demo.domain.department.controller.api.DepartmentApi;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.service.DepartmentService;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/departments")
 @RequiredArgsConstructor
-public class DepartmentController {
+public class DepartmentController implements DepartmentApi {
 
     private final DepartmentService departmentService;
 
@@ -25,6 +26,7 @@ public class DepartmentController {
         return ResponseEntity.ok(response);
     }
 
+    @Override
     @GetMapping
     public ResponseEntity<CursorPageResponseDto<DepartmentResponseDto>> findAll(
             @RequestParam(name = "nameOrDescription", required = false)
