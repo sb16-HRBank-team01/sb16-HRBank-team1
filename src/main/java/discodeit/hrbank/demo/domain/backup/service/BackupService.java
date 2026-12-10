@@ -27,7 +27,7 @@ public class BackupService {
 
     public BackupResponseDto runBackup(String worker) {
         BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
-        if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
+        if (BackupHistoryStatus.SKIPPED == historyDto.status()) {
             return historyDto;
         }
 
