@@ -195,4 +195,22 @@ public class DepartmentService {
                 pageable
         );
     }
+
+    private boolean hasNextPage(
+            List<Department> departments,
+            int size
+    ) {
+        return departments.size() > size;
+    }
+
+    private List<Department> extractPageContent(
+            List<Department> departments,
+            int size
+    ) {
+        if (hasNextPage(departments, size)) {
+            return List.copyOf(departments.subList(0, size));
+        }
+
+        return List.copyOf(departments);
+    }
 }
