@@ -77,6 +77,49 @@ public class EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
+    public EmployeeResponseDto updateProfileImage(
+            Long employeeId,
+            FileSaveRequestDto profileImageRequest
+    ) {
+        Employee employee = employeeRepository
+                .findById(employeeId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("Employee not found")
+                );
+
+        replaceProfileImage(employee, profileImageRequest);
+
+        return employeeMapper.toDto(employee);
+    }
+
+    private void replaceProfileImage(
+            Employee employee,
+            FileSaveRequestDto profileImageRequest
+    ) {
+        if (profileImageRequest == null) {
+            return;
+        }
+
+        BinaryContent oldProfileImage =
+                employee.getProfileImage();
+
+        Long oldProfileImageId =
+                oldProfileImage == null
+                        ? null
+                        : oldProfileImage.getId();
+
+        BinaryContent newProfileImage =
+                saveProfileImage(profileImageRequest);
+
+        employee.updateProfileImage(newProfileImage);
+
+        employeeRepository.flush();
+
+        if (oldProfileImageId != null) {
+            fileService.delete(oldProfileImageId);
+        }
+    }
+
     private BinaryContent saveProfileImage(
             FileSaveRequestDto profileImageRequest
     ) {
