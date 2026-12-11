@@ -1,18 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.service.FileService;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +20,20 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
+
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -171,7 +172,7 @@ public class EmployeeProfileImageIntegrationTest {
                 .isEqualTo("image/png");
 
         assertThat(savedImage.getSize())
-                .isEqualTo((long) imageData.length);
+                .isEqualTo(imageData.length);
 
         assertThat(savedImage.getCreatedAt())
                 .isNotNull();
@@ -345,7 +346,7 @@ public class EmployeeProfileImageIntegrationTest {
                 .isEqualTo("image/png");
 
         assertThat(newImage.getSize())
-                .isEqualTo((long) newData.length);
+                .isEqualTo(newData.length);
 
         Path newFile = STORAGE_PATH.resolve(
                 newImage.getStoragePath()

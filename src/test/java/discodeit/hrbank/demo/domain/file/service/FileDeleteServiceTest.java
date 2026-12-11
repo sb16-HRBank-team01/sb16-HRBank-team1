@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
-import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,8 +16,20 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import jakarta.validation.Validator;
+
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FileDeleteServiceTest {

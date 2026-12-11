@@ -1,5 +1,10 @@
 package discodeit.hrbank.demo.domain.history.mapper;
 
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
@@ -7,10 +12,6 @@ import discodeit.hrbank.demo.domain.history.dto.DiffResponseDto;
 import discodeit.hrbank.demo.domain.history.entity.DiffLog;
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
 import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-
-import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface HistoryMapper {
@@ -33,4 +34,4 @@ public interface HistoryMapper {
     @Mapping(source = "diffLogs", target = "diffs")
     ChangeLogDetailResponseDto toDetailResponseDto(EmployeeChangeHistory history);
 } // EmployeeChangeHistory에 employeeName,profileImageId가 직접 포함되어서
-  // 외부에서 파라미터를 받지않고 엔티티 하나로 ChangeLogEdtailDto 바로 변환
+// 외부에서 파라미터를 받지않고 엔티티 하나로 ChangeLogEdtailDto 바로 변환

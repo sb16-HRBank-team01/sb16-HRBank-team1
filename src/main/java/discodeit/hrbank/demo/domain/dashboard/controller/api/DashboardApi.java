@@ -1,8 +1,10 @@
 package discodeit.hrbank.demo.domain.dashboard.controller.api;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
@@ -12,9 +14,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @Tag(name = "직원 관리", description = "직원 관리 API")
 public interface DashboardApi {
@@ -44,13 +43,13 @@ public interface DashboardApi {
                             mediaType = "application/json",
                             schema = @Schema(type = "object"),
                             examples = @ExampleObject(value = """
-                                {
-                                    "timestamp": "2025-03-06T05:39:06.152068Z",
-                                    "status": 400,
-                                    "message": "잘못된 요청입니다.",
-                                    "details": "유효하지 않은 날짜 범위입니다."
-                                }
-                                """)
+                                    {
+                                        "timestamp": "2025-03-06T05:39:06.152068Z",
+                                        "status": 400,
+                                        "message": "잘못된 요청입니다.",
+                                        "details": "유효하지 않은 날짜 범위입니다."
+                                    }
+                                    """)
                     )
             ),
             @ApiResponse(
@@ -60,13 +59,13 @@ public interface DashboardApi {
                             mediaType = "application/json",
                             schema = @Schema(type = "object"),
                             examples = @ExampleObject(value = """
-                                {
-                                    "timestamp": "2025-03-06T05:39:06.152068Z",
-                                    "status": 500,
-                                    "message": "서버 내부 오류가 발생했습니다.",
-                                    "details": "직원 수 조회 중 오류가 발생했습니다."
-                                }
-                                """)
+                                    {
+                                        "timestamp": "2025-03-06T05:39:06.152068Z",
+                                        "status": 500,
+                                        "message": "서버 내부 오류가 발생했습니다.",
+                                        "details": "직원 수 조회 중 오류가 발생했습니다."
+                                    }
+                                    """)
                     )
             )
     })
@@ -122,13 +121,13 @@ public interface DashboardApi {
                             mediaType = "application/json",
                             schema = @Schema(type = "object"),
                             examples = @ExampleObject(value = """
-                                {
-                                    "timestamp": "2025-03-06T05:39:06.152068Z",
-                                    "status": 400,
-                                    "message": "잘못된 요청입니다.",
-                                    "details": "지원하지 않는 그룹화 기준입니다."
-                                }
-                                """)
+                                    {
+                                        "timestamp": "2025-03-06T05:39:06.152068Z",
+                                        "status": 400,
+                                        "message": "잘못된 요청입니다.",
+                                        "details": "지원하지 않는 그룹화 기준입니다."
+                                    }
+                                    """)
                     )
             ),
             @ApiResponse(
@@ -138,13 +137,13 @@ public interface DashboardApi {
                             mediaType = "application/json",
                             schema = @Schema(type = "object"),
                             examples = @ExampleObject(value = """
-                                {
-                                    "timestamp": "2025-03-06T05:39:06.152068Z",
-                                    "status": 500,
-                                    "message": "서버 내부 오류가 발생했습니다.",
-                                    "details": "직원 분포 조회 중 오류가 발생했습니다."
-                                }
-                                """)
+                                    {
+                                        "timestamp": "2025-03-06T05:39:06.152068Z",
+                                        "status": 500,
+                                        "message": "서버 내부 오류가 발생했습니다.",
+                                        "details": "직원 분포 조회 중 오류가 발생했습니다."
+                                    }
+                                    """)
                     )
             )
     })

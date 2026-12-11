@@ -1,8 +1,8 @@
 package discodeit.hrbank.demo.domain.employee.dto;
 
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-
 import java.time.LocalDate;
+
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 
 public record EmployeeResponseDto(
         Long id,
@@ -15,4 +15,5 @@ public record EmployeeResponseDto(
         LocalDate hireDate,
         EmployeeStatus status,
         Long profileImageId
-) {}
+) {
+}

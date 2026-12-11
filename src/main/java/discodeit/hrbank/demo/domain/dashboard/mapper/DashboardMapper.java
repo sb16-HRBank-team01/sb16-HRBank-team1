@@ -1,10 +1,10 @@
 package discodeit.hrbank.demo.domain.dashboard.mapper;
 
-import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
-import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
-
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 
 @Mapper(componentModel = "spring")
 public interface DashboardMapper {

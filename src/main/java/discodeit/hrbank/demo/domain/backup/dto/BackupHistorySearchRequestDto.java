@@ -1,10 +1,11 @@
 package discodeit.hrbank.demo.domain.backup.dto;
 
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 
 public record BackupHistorySearchRequestDto(
         String worker,
@@ -16,23 +17,9 @@ public record BackupHistorySearchRequestDto(
         Integer size,
         SortField sortField,
         Sort.Direction sortDirection) {
-    private static final int MAX_PAGE_SIZE = 100;
-
     // 종료 시간이 없는 데이터의 커서를 실제 null과 구분하기 위해 사용한다.
     public static final String NULL_CURSOR = "null";
-
-    public enum SortField {
-        STARTED_AT, ENDED_AT, STATUS;
-
-        public static SortField fromFieldName(String fieldName) {
-            return switch (fieldName) {
-                case "startedAt" -> STARTED_AT;
-                case "endedAt" -> ENDED_AT;
-                case "status" -> STATUS;
-                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다.");
-            };
-        }
-    }
+    private static final int MAX_PAGE_SIZE = 100;
 
     public BackupHistorySearchRequestDto {
         if (size == null || size <= 0) {
@@ -124,5 +111,18 @@ public record BackupHistorySearchRequestDto(
 
     public boolean isAscending() {
         return sortDirection.isAscending();
+    }
+
+    public enum SortField {
+        STARTED_AT, ENDED_AT, STATUS;
+
+        public static SortField fromFieldName(String fieldName) {
+            return switch (fieldName) {
+                case "startedAt" -> STARTED_AT;
+                case "endedAt" -> ENDED_AT;
+                case "status" -> STATUS;
+                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다.");
+            };
+        }
     }
 }
