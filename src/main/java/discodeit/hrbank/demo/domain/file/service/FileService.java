@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -52,6 +54,34 @@ public class FileService {
                 savedContent.getFileType(),
                 savedContent.getSize(),
                 savedContent.getCreatedAt()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public FileDownloadResponseDto download(Long fileId) {
+
+        if (fileId == null || fileId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid file ID."
+            );
+        }
+
+        BinaryContent binaryContent =
+                binaryContentRepository.findById(fileId)
+                        .orElseThrow(() -> new NoSuchElementException(
+                                "File not found: " + fileId
+                        ));
+
+        byte[] data = fileStorage.read(
+                binaryContent.getStoragePath()
+        );
+
+        return new FileDownloadResponseDto(
+                binaryContent.getId(),
+                binaryContent.getFileName(),
+                binaryContent.getFileType(),
+                (long) data.length,
+                data
         );
     }
 
