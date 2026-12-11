@@ -4,6 +4,7 @@ import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
@@ -12,6 +13,8 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
+import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
 import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +33,7 @@ public class EmployeeService {
     private final FileService fileService;
     private final BinaryContentRepository binaryContentRepository;
     private final HistoryService historyService;
+    private final HistoryMapper historyMapper;
 
     public EmployeeResponseDto create(
             EmployeeCreateRequestDto employeeCreateRequestDto,
@@ -79,9 +83,11 @@ public class EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
-    public EmployeeResponseDto updateProfileImage(
+    public EmployeeResponseDto update(
             Long employeeId,
-            FileSaveRequestDto profileImageRequest
+            EmployeeUpdateRequestDto request,
+            FileSaveRequestDto profileImageRequest,
+            String ipAddress
     ) {
         Employee employee = employeeRepository
                 .findById(employeeId)
@@ -89,7 +95,55 @@ public class EmployeeService {
                         new NoSuchElementException("Employee not found")
                 );
 
-        replaceProfileImage(employee, profileImageRequest);
+        EmployeeSnapshot before =
+                historyMapper.toSnapshot(employee);
+
+        if (request.email() != null
+                && !request.email().equals(employee.getEmail())) {
+
+            if (employeeRepository.findByEmail(
+                    request.email()
+            ).isPresent()) {
+                throw new IllegalStateException(
+                        "Employee's email already exists"
+                );
+            }
+        }
+
+        Department department = null;
+
+        if (request.departmentId() != null) {
+            department = departmentRepository
+                    .findById(request.departmentId())
+                    .orElseThrow(() ->
+                            new NoSuchElementException(
+                                    "Department not found"
+                            )
+                    );
+        }
+
+        employee.update(
+                request.name(),
+                request.email(),
+                department,
+                request.position(),
+                request.hireDate(),
+                request.status()
+        );
+
+        replaceProfileImage(
+                employee,
+                profileImageRequest
+        );
+
+        employeeRepository.flush();
+
+        historyService.recordUpdated(
+                before,
+                employee,
+                request.memo(),
+                ipAddress
+        );
 
         return employeeMapper.toDto(employee);
     }
