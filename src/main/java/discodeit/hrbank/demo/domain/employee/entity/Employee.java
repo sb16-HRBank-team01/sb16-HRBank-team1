@@ -64,6 +64,39 @@ public class Employee {
         this.profileImage = profileImage;
     }
 
+    public void update(
+            String name,
+            String email,
+            Department department,
+            String position,
+            LocalDate hireDate,
+            EmployeeStatus status
+    ) {
+        if (name != null) {
+            this.name = name;
+        }
+
+        if (email != null) {
+            this.email = email;
+        }
+
+        if (department != null) {
+            this.department = department;
+        }
+
+        if (position != null) {
+            this.position = position;
+        }
+
+        if (hireDate != null) {
+            this.hireDate = hireDate;
+        }
+
+        if (status != null) {
+            this.status = status;
+        }
+    }
+
     public void updateProfileImage(BinaryContent profileImage) {
         this.profileImage = profileImage;
     }
