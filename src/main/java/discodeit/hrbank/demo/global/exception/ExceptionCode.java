@@ -37,7 +37,9 @@ public enum ExceptionCode {
     // 대시보드
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "시작일은 종료일보다 늦을 수 없습니다."),
     INVALID_DATE_TIME_RANGE(HttpStatus.BAD_REQUEST, "시작 일시는 종료 일시보다 늦을 수 없습니다."),
-    INVALID_GROUP_BY(HttpStatus.BAD_REQUEST, "지원하지 않는 그룹화 기준입니다.");
+    INVALID_GROUP_BY(HttpStatus.BAD_REQUEST, "지원하지 않는 그룹화 기준입니다."),
+    INVALID_STATISTICS_DATE(HttpStatus.BAD_REQUEST, "유효하지 않은 통계 조회 날짜입니다."),
+    HISTORICAL_DATA_INCOMPLETE(HttpStatus.INTERNAL_SERVER_ERROR, "직원 상태를 복원하는 데 필요한 변경 이력이 올바르지 않습니다.");
 
     private final HttpStatus status;
     private final String message;
