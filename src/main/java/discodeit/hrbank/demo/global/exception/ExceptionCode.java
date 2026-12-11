@@ -24,6 +24,15 @@ public enum ExceptionCode {
     // 데이터 백업
 
     // 파일 관리
+    BACKUP_ALREADY_RUNNING(HttpStatus.CONFLICT, "이미 진행중인 백업이 존재합니다."),
+    BACKUP_FILE_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 생성에 실패했습니다."),
+    BACKUP_TEMP_FILE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "임시 백업 파일 삭제에 실패했습니다."),
+    BACKUP_ERROR_LOG_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 오류 로그 파일 생성에 실패했습니다."),
+    BACKUP_HISTORY_NOT_FOUND(HttpStatus.NOT_FOUND, "백업 이력이 존재하지 않습니다."),
+    BACKUP_HISTORY_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 이력 저장에 실패했습니다."),
+    BACKUP_HISTORY_UPDATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 이력 업데이트에 실패했습니다."),
+    BACKUP_CONTENT_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 정보 저장에 실패했습니다."),
+    BACKUP_FILE_SIZE_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 크기 조회에 실패했습니다."),
 
     // 대시보드
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "시작일은 종료일보다 늦을 수 없습니다."),
