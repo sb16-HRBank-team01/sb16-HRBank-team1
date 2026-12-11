@@ -54,14 +54,38 @@ public class EmployeeChangeHistory {
     @OneToMany(mappedBy = "changeHistory", cascade = CascadeType.ALL,orphanRemoval = true)
     private List<DiffLog> diffLogs = new ArrayList<>();
 
-    @Builder
-    public EmployeeChangeHistory(ChangeType type, String employeeNumber, String employeeName, Long profileImageId, String memo, String ipAddress){
+    public EmployeeChangeHistory(
+            ChangeType type,
+            String employeeNumber,
+            String employeeName,
+            Long profileImageId,
+            String memo,
+            String ipAddress
+    ) {
         this.type = type;
         this.employeeNumber = employeeNumber;
         this.employeeName = employeeName;
         this.profileImageId = profileImageId;
         this.memo = memo;
         this.ipAddress = ipAddress;
+    }
+
+    public static EmployeeChangeHistory of(
+            ChangeType type,
+            String employeeNumber,
+            String employeeName,
+            Long profileImageId,
+            String memo,
+            String ipAddress,
+            List<DiffLog> diffs
+    ) {
+        EmployeeChangeHistory history = new EmployeeChangeHistory(
+                type, employeeNumber, employeeName, profileImageId, memo, ipAddress
+        );
+        if (diffs != null) {
+            diffs.forEach(history::addDiffLog);
+        }
+        return history;
     }
     public void addDiffLog(DiffLog diffLog) {
         this.diffLogs.add(diffLog);

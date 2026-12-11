@@ -27,15 +27,15 @@ public class BackupService {
     }
 
     public BackupResponseDto runBackup(String worker) {
-        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
+        BackupResponseDto historyDto = backupHistoryService.createBackupHistory(worker);
         if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
         }
 
         Path filePath = null;
         try {
-            filePath = this.backupCsvManager.createCsvFile(historyDto);
-            return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
+            filePath = backupCsvManager.createCsvFile(historyDto);
+            return backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
         } catch (RuntimeException e) {
             BusinessLogicException deleteException = null;
@@ -49,8 +49,8 @@ public class BackupService {
                 }
             }
 
-            filePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
-            BackupResponseDto failedDto = this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
+            filePath = backupCsvManager.createErrorLogFile(historyDto, e);
+            BackupResponseDto failedDto = backupHistoryService.updateToFailed(historyDto.id(), filePath);
 
             if (deleteException != null) {
                 throw deleteException;
