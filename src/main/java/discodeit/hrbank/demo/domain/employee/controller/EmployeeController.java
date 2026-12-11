@@ -27,7 +27,7 @@ public class EmployeeController {
         return ResponseEntity.ok(employee);
     }
 
-    @PostMapping("/{id}")
+    @PatchMapping("/{id}")
     public ResponseEntity<EmployeeResponseDto> updatedEmployee(@PathVariable Long id, @RequestBody EmployeeUpdateRequestDto employeeUpdateRequestDto){
         EmployeeResponseDto employee = employeeService.update(id, employeeUpdateRequestDto, null);
         return ResponseEntity.ok(employee);
