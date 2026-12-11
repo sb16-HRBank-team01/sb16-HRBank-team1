@@ -5,6 +5,10 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Encoding;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +25,22 @@ public class EmployeeController {
 
     private final EmployeeService employeeService;
 
+    @Operation(
+            summary = "직원 등록",
+            requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                    content = @Content(
+                            mediaType = MediaType.MULTIPART_FORM_DATA_VALUE,
+                            encoding = @Encoding(
+                                    name = "employee",
+                                    contentType = MediaType.APPLICATION_JSON_VALUE
+                            )
+                    )
+            )
+    )
+    @ApiResponse(
+            responseCode = "201",
+            description = "직원 등록 성공"
+    )
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EmployeeResponseDto> createEmployee(
             @RequestPart("employee")
