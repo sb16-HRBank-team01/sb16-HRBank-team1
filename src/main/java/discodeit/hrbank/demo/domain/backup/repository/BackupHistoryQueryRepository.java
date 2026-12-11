@@ -7,11 +7,7 @@ import java.util.List;
 
 public interface BackupHistoryQueryRepository {
 
-    List<BackupHistory> findBySearchCondition(
-            BackupHistorySearchRequestDto request
-    );
+    List<BackupHistory> findBySearchCondition(BackupHistorySearchRequestDto request);
 
-    long countBySearchCondition(
-            BackupHistorySearchRequestDto request
-    );
+    long countBySearchCondition(BackupHistorySearchRequestDto request);
 }
