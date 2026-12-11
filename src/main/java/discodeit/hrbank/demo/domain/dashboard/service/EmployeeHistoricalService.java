@@ -163,7 +163,7 @@ public class EmployeeHistoricalService {
 
         } catch (DateTimeParseException | IllegalArgumentException e) {
             throw new BusinessLogicException(
-                    ExceptionCode.HISTORICAL_DATA_INCOMPLETE
+                    ExceptionCode.HISTORICAL_DATA_INCOMPLETE, e
             );
         }
 
