@@ -13,13 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.time.Instant;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -43,80 +37,33 @@ public class BackupHistoryController {
     }
 
     @GetMapping
-    public ResponseEntity<CursorPageResponseBackupDto> findAllBackupHistories(
-            @RequestParam(name = "worker", required = false)
-            String worker,
-
-            @RequestParam(name = "status", required = false)
-            String status,
-
-            @RequestParam(name = "startedAtFrom", required = false)
-            Instant startedAtFrom,
-
-            @RequestParam(name = "startedAtTo", required = false)
-            Instant startedAtTo,
-
-            @RequestParam(name = "idAfter", required = false)
-            Long idAfter,
-
-            @RequestParam(name = "cursor", required = false)
-            String cursor,
-
-            @RequestParam(name = "size", defaultValue = "10")
-            int size,
-
-            @RequestParam(name = "sortField", defaultValue = "startedAt")
-            String sortField,
-
-            @RequestParam(name = "sortDirection", defaultValue = "DESC")
-            String sortDirection
-    ) {
+    public ResponseEntity<CursorPageResponseBackupDto> findAllBackupHistories(@ModelAttribute BackupHistorySearchRequestDto requestDto) {
         BackupHistorySearchRequestDto request;
 
         try {
-            request = BackupHistorySearchRequestDto.fromSearchParameters(
-                    worker,
-                    status,
-                    startedAtFrom,
-                    startedAtTo,
-                    idAfter,
-                    cursor,
-                    size,
-                    sortField,
-                    sortDirection
-            );
+            request = BackupHistorySearchRequestDto.fromSearchParameters(requestDto);
         } catch (IllegalArgumentException e) {
             throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }
 
-        return ResponseEntity.ok(
-                backupHistoryService.findAllBackupHistories(request)
-        );
+        return ResponseEntity.ok(backupHistoryService.findAllBackupHistories(request));
     }
 
     @GetMapping("/latest")
-    public ResponseEntity<?> findLatestBackup(
-            @RequestParam(name = "status", required = false)
-            String status
-    ) {
+    public ResponseEntity<?> findLatestBackup(@RequestParam(name = "status", required = false) String status) {
         BackupHistoryStatus backupStatus;
 
         try {
-            backupStatus = status == null
-                    ? BackupHistoryStatus.COMPLETED
-                    : BackupHistoryStatus.valueOf(status);
+            backupStatus = status == null ? BackupHistoryStatus.COMPLETED : BackupHistoryStatus.valueOf(status);
         } catch (IllegalArgumentException e) {
             throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }
 
-        BackupResponseDto latestBackup =
-                backupHistoryService.findLatestBackup(backupStatus);
+        BackupResponseDto latestBackup = backupHistoryService.findLatestBackup(backupStatus);
 
         // 조회 결과가 없으면 빈 응답 본문 대신 JSON null을 반환한다.
         if (latestBackup == null) {
-            return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body("null");
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body("null");
         }
 
         return ResponseEntity.ok(latestBackup);

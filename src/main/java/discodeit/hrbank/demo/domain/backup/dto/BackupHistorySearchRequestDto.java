@@ -13,7 +13,7 @@ public record BackupHistorySearchRequestDto(
         Instant startedAtTo,
         Long idAfter,
         String cursor,
-        int size,
+        Integer size,
         SortField sortField,
         Sort.Direction sortDirection) {
     private static final int MAX_PAGE_SIZE = 100;
@@ -35,22 +35,34 @@ public record BackupHistorySearchRequestDto(
     }
 
     public BackupHistorySearchRequestDto {
+        if (size == null || size <= 0) {
+            size = 10;
+        }
+        if (sortField == null) {
+            sortField = SortField.STARTED_AT;
+        }
+        if (sortDirection == null) {
+            sortDirection = Sort.Direction.DESC;
+        }
         validatePageSize(size);
         validateStartedAtRange(startedAtFrom, startedAtTo);
         validatePagination(idAfter, cursor, sortField);
     }
 
-    public static BackupHistorySearchRequestDto fromSearchParameters(
-            String worker,
-            String status,
-            Instant startedAtFrom,
-            Instant startedAtTo,
-            Long idAfter,
-            String cursor,
-            int size,
-            String sortField,
-            String sortDirection) {
-        BackupHistoryStatus backupStatus = status == null || status.isBlank() ? null : BackupHistoryStatus.valueOf(status);
+    public static BackupHistorySearchRequestDto fromSearchParameters(BackupHistorySearchRequestDto requestDto) {
+        String worker = requestDto.worker();
+        BackupHistoryStatus status = requestDto.status();
+        Instant startedAtFrom = requestDto.startedAtFrom();
+        Instant startedAtTo = requestDto.startedAtTo();
+        Long idAfter = requestDto.idAfter();
+        String cursor = requestDto.cursor();
+        int size = requestDto.size();
+        SortField sortField = requestDto.sortField();
+        Sort.Direction sortDirection = requestDto.sortDirection();
+
+        BackupHistoryStatus backupStatus = status == null || status.toString().isBlank()
+                ? null
+                : status;
 
         return new BackupHistorySearchRequestDto(
                 worker,
@@ -60,8 +72,9 @@ public record BackupHistorySearchRequestDto(
                 idAfter,
                 cursor,
                 size,
-                SortField.fromFieldName(sortField),
-                Sort.Direction.fromString(sortDirection));
+                sortField,
+                sortDirection
+        );
     }
 
     private static void validatePageSize(int size) {
