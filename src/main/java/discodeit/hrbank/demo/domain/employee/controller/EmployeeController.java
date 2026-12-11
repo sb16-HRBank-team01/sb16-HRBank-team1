@@ -101,6 +101,7 @@ public class EmployeeController {
             @PathVariable Long id,
 
             @RequestPart("employee")
+            @Valid
             EmployeeUpdateRequestDto employeeUpdateRequestDto,
 
             @RequestPart(value = "profileImage", required = false)
