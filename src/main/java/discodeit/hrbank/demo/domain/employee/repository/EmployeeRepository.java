@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 @Repository
-public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+public interface EmployeeRepository extends JpaRepository<Employee, Long>, EmployeeQueryRepository {
     Optional<Employee> findByEmail(String email);
 
     @EntityGraph(attributePaths = {"department"})
