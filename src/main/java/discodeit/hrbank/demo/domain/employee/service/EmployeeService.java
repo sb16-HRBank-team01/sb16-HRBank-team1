@@ -1,9 +1,12 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
+import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
@@ -13,11 +16,13 @@ import discodeit.hrbank.demo.domain.file.dto.BinaryContentCreateRequsetDto;
 import discodeit.hrbank.demo.domain.file.dto.BinaryContentResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.mapper.BinaryContentMapper;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.NoSuchElementException;
 
 @Service
@@ -96,6 +101,59 @@ public class EmployeeService {
         employee.update(name, email, department, position, hireDate, status, binaryContent);
 
         return employeeMapper.toDto(employee);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponseDto<EmployeeResponseDto> findAllEmployees(EmployeeSearchRequestDto request) {
+        List<Employee> employees = employeeRepository.findBySearchCondition(request);
+
+        boolean hasNext = employees.size() > request.size();
+
+        List<Employee> pageContent = employees.subList(0, Math.min(employees.size(), request.size()));
+
+        List<EmployeeResponseDto> content = pageContent.stream()
+                .map(employeeMapper::toDto)
+                .toList();
+
+        Employee lastEmployee = hasNext
+                ? pageContent.get(pageContent.size() - 1)
+                : null;
+
+        String nextCursor = lastEmployee == null
+                ? null
+                : createNextCursor(
+                lastEmployee,
+                request.sortField()
+        );
+
+        Long nextIdAfter = lastEmployee == null
+                ? null
+                : lastEmployee.getId();
+
+        long totalElements =
+                employeeRepository.countBySearchCondition(request);
+
+        return new CursorPageResponseDto<>(
+                content,
+                nextCursor,
+                nextIdAfter,
+                request.size(),
+                totalElements,
+                hasNext
+        );
+    }
+
+    private String createNextCursor(
+            Employee employee,
+            EmployeeSearchRequestDto.SortField sortField
+    ) {
+        return switch (sortField) {
+            case NAME -> employee.getName();
+
+            case EMPLOYEE_NUMBER -> employee.getEmployeeNumber();
+
+            case HIRE_DATE -> employee.getHireDate().toString();
+        };
     }
 
 }

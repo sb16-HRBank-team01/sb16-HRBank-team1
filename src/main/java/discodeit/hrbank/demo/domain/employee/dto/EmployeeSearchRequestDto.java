@@ -1,6 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.dto;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import org.springframework.data.domain.Sort;
 
@@ -100,8 +99,5 @@ public record EmployeeSearchRequestDto(
     public boolean isAscending() {
         return sortDirection.isAscending();
     }
-}
-
-
 
 }
