@@ -16,6 +16,20 @@ public enum ExceptionCode {
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
 
     // 직원 관리
+    EMPLOYEE_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 직원입니다."),
+    DUPLICATE_EMPLOYEE_EMAIL(HttpStatus.BAD_REQUEST, "이미 사용 중인 이메일입니다."),
+    INVALID_EMPLOYEE_STATUS(HttpStatus.BAD_REQUEST, "지원하지 않는 직원 상태입니다."),
+
+    // 목록 조회 (정렬 / 페이지네이션)
+    INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "지원하지 않는 정렬 기준입니다."),
+    INVALID_SORT_DIRECTION(HttpStatus.BAD_REQUEST, "정렬 방향은 asc 또는 desc만 가능합니다."),
+    INVALID_PAGE_SIZE(HttpStatus.BAD_REQUEST, "페이지 크기는 1 이상 100 이하여야 합니다."),
+    INVALID_CURSOR(HttpStatus.BAD_REQUEST, "정렬 기준에 맞지 않는 커서입니다."),
+    INVALID_CURSOR_PAIR(HttpStatus.BAD_REQUEST, "cursor와 idAfter는 함께 전달해야 합니다."),
+    INVALID_ID_AFTER(HttpStatus.BAD_REQUEST, "idAfter는 양수여야 합니다."),
+
+    // 프로필 이미지
+    PROFILE_IMAGE_READ_FAILED(HttpStatus.BAD_REQUEST, "프로필 이미지를 읽을 수 없습니다."),
 
     // 부서 관리
 
