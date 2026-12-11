@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.StandardOpenOption;
 import java.util.UUID;
 
@@ -14,6 +16,7 @@ import java.util.UUID;
 public class LocalFileStorage implements FileStorage {
 
     private final Path rootPath;
+    private final Path trashPath;
 
     public LocalFileStorage(
             @Value("${hrbank.file.storage-path}") String storagePath
@@ -21,6 +24,8 @@ public class LocalFileStorage implements FileStorage {
         this.rootPath = Path.of(storagePath)
                 .toAbsolutePath()
                 .normalize();
+
+        this.trashPath = rootPath.resolve(".trash");
     }
 
     @Override
@@ -74,6 +79,91 @@ public class LocalFileStorage implements FileStorage {
                     "파일 삭제에 실패했습니다.", e
             );
         }
+    }
+
+    @Override
+    public boolean moveToTrash(String storagePath) {
+        Path source = resolvePath(storagePath);
+        Path target = resolveTrashPath(storagePath);
+
+        try {
+            Files.createDirectories(trashPath);
+
+            if (Files.notExists(source, LinkOption.NOFOLLOW_LINKS)) {
+                if (!Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new FileStorageException(
+                            "A pending deletion already exists."
+                    );
+                }
+
+                return false;
+            }
+
+            if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+                throw new FileStorageException(
+                        "Invalid stored file."
+                );
+            }
+
+            Files.move(source, target);
+
+            return true;
+
+        } catch (IOException | SecurityException e) {
+            throw new FileStorageException(
+                    "Failed to move file to trash.", e
+            );
+        }
+    }
+
+    @Override
+    public void restoreFromTrash(String storagePath) {
+        Path source = resolveTrashPath(storagePath);
+        Path target = resolvePath(storagePath);
+
+        try {
+            Files.move(source, target);
+
+        } catch (NoSuchFileException e) {
+            throw new FileStorageException(
+                    "File to restore was not found.", e
+            );
+        } catch (IOException | SecurityException e) {
+            throw new FileStorageException(
+                    "Failed to restore file from trash.", e
+            );
+        }
+    }
+
+    @Override
+    public void deleteFromTrash(String storagePath) {
+        Path target = resolveTrashPath(storagePath);
+
+        try {
+            Files.deleteIfExists(target);
+
+        } catch (IOException | SecurityException e) {
+            throw new FileStorageException(
+                    "Failed to delete file from trash.", e
+            );
+        }
+    }
+
+    private Path resolveTrashPath(String storagePath) {
+        Path originalPath = resolvePath(storagePath);
+
+        Path targetPath = trashPath
+                .resolve(originalPath.getFileName())
+                .normalize();
+
+        if (!targetPath.startsWith(trashPath)
+                || Files.isSymbolicLink(trashPath)) {
+            throw new IllegalArgumentException(
+                    "Invalid trash storage path."
+            );
+        }
+
+        return targetPath;
     }
 
     private Path resolvePath(String storagePath) {
