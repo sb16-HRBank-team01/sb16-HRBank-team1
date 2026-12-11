@@ -7,10 +7,11 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.domain.file.dto.BinaryContentCreateRequsetDto;
-import discodeit.hrbank.demo.domain.file.dto.BinaryContentResponseDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.mapper.BinaryContentMapper;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.service.FileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,27 +26,30 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final EmployeeMapper employeeMapper;
-    private final BinaryContentMapper binaryContentMapper;
+    private final FileService fileService;
+    private final BinaryContentRepository binaryContentRepository;
 
+    public EmployeeResponseDto create(
+            EmployeeCreateRequestDto employeeCreateRequestDto,
+            FileSaveRequestDto profileImageRequest
+    ) {
+        Department department = departmentRepository
+                .findById(employeeCreateRequestDto.departmentId())
+                .orElseThrow(() ->
+                        new NoSuchElementException("Department not found")
+                );
 
-    public EmployeeResponseDto create(EmployeeCreateRequestDto employeeCreateRequestDto, BinaryContentCreateRequsetDto binaryContentCreateRequestDto) {
-        Department department = departmentRepository.findById(employeeCreateRequestDto.departmentId())
-                .orElseThrow(() -> new NoSuchElementException("Department not found"));
-
-        if(employeeRepository.findByEmail(employeeCreateRequestDto.email()).isPresent()) {
-            throw new IllegalStateException("Employee's email already exists");
+        if (employeeRepository.findByEmail(
+                employeeCreateRequestDto.email()
+        ).isPresent()) {
+            throw new IllegalStateException(
+                    "Employee's email already exists"
+            );
         }
 
-//        BinaryContent binaryContent = new BinaryContent(
-//                binaryContentCreateRequestDto.fileName(),
-//                binaryContentCreateRequestDto.fileType(),
-//                binaryContentCreateRequestDto.size(),
-//                binaryContentCreateRequestDto.storagePath()
-//        );
-
-        BinaryContent binaryContent = null;
-
-        BinaryContentResponseDto response = binaryContentMapper.toDto(binaryContent);
+        BinaryContent profileImage = saveProfileImage(
+                profileImageRequest
+        );
 
         Employee employee = new Employee(
                 employeeCreateRequestDto.name(),
@@ -53,18 +57,43 @@ public class EmployeeService {
                 department,
                 employeeCreateRequestDto.position(),
                 employeeCreateRequestDto.hireDate(),
-                binaryContent
+                profileImage
         );
 
-        employeeRepository.save(employee);
-        return employeeMapper.toDto(employee);
+        Employee savedEmployee =
+                employeeRepository.saveAndFlush(employee);
+
+        return employeeMapper.toDto(savedEmployee);
     }
 
     @Transactional(readOnly = true)
     public EmployeeResponseDto findById(Long id) {
-        Employee employee = employeeRepository.findWithDepartmentById(id)
-                .orElseThrow(() -> new NoSuchElementException("Employee not found"));
+        Employee employee = employeeRepository
+                .findWithDepartmentById(id)
+                .orElseThrow(() ->
+                        new NoSuchElementException("Employee not found")
+                );
+
         return employeeMapper.toDto(employee);
     }
 
+    private BinaryContent saveProfileImage(
+            FileSaveRequestDto profileImageRequest
+    ) {
+        if (profileImageRequest == null) {
+            return null;
+        }
+
+        FileSaveResponseDto savedFile =
+                fileService.save(profileImageRequest);
+
+        return binaryContentRepository
+                .findById(savedFile.id())
+                .orElseThrow(() ->
+                        new NoSuchElementException(
+                                "Profile image not found: "
+                                        + savedFile.id()
+                        )
+                );
+    }
 }
