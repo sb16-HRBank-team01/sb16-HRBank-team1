@@ -4,6 +4,8 @@ import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
@@ -216,6 +218,282 @@ public class EmployeeProfileImageIntegrationTest {
                 .isEqualTo(beforeFileCount);
     }
 
+    @Test
+    @DisplayName("프로필 이미지 미전송 시 기존 이미지를 유지한다")
+    void updateWithoutProfileImage() throws IOException {
+        // Given
+        EmployeeResponseDto employee =
+                createEmployeeWithImage();
+
+        Long oldImageId = employee.profileImageId();
+
+        BinaryContent oldImage =
+                binaryContentRepository
+                        .findById(oldImageId)
+                        .orElseThrow();
+
+        Path oldFile = STORAGE_PATH.resolve(
+                oldImage.getStoragePath()
+        );
+
+        byte[] oldData = Files.readAllBytes(oldFile);
+
+        long beforeFileCount =
+                binaryContentRepository.count();
+
+        EmployeeUpdateRequestDto request =
+                new EmployeeUpdateRequestDto(
+                        "수정된 직원",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        "직원 이름 수정"
+                );
+
+        // When
+        EmployeeResponseDto updatedEmployee =
+                employeeService.update(
+                        employee.id(),
+                        request,
+                        null,
+                        "127.0.0.1"
+                );
+
+        // Then
+        assertThat(updatedEmployee.name())
+                .isEqualTo("수정된 직원");
+
+        assertThat(updatedEmployee.profileImageId())
+                .isEqualTo(oldImageId);
+
+        assertThat(employeeService.findById(
+                employee.id()
+        ).profileImageId()).isEqualTo(oldImageId);
+
+        assertThat(binaryContentRepository.existsById(
+                oldImageId
+        )).isTrue();
+
+        assertThat(binaryContentRepository.count())
+                .isEqualTo(beforeFileCount);
+
+        assertThat(oldFile).exists();
+
+        assertThat(Files.readAllBytes(oldFile))
+                .isEqualTo(oldData);
+    }
+
+    @Test
+    @DisplayName("새로운 프로필 이미지로 교체한다")
+    void replaceProfileImage() throws IOException {
+        // Given
+        EmployeeResponseDto employee =
+                createEmployeeWithImage();
+
+        Long oldImageId = employee.profileImageId();
+
+        byte[] newData = new byte[]{5, 6, 7, 8};
+
+        FileSaveRequestDto imageRequest =
+                new FileSaveRequestDto(
+                        "new-profile.png",
+                        "image/png",
+                        newData
+                );
+
+        EmployeeUpdateRequestDto request =
+                createImageUpdateRequest();
+
+        // When
+        EmployeeResponseDto updatedEmployee =
+                employeeService.update(
+                        employee.id(),
+                        request,
+                        imageRequest,
+                        "127.0.0.1"
+                );
+
+        // Then
+        Long newImageId =
+                updatedEmployee.profileImageId();
+
+        assertThat(newImageId)
+                .isNotNull()
+                .isNotEqualTo(oldImageId);
+
+        assertThat(employeeService.findById(
+                employee.id()
+        ).profileImageId()).isEqualTo(newImageId);
+
+        BinaryContent newImage =
+                binaryContentRepository
+                        .findById(newImageId)
+                        .orElseThrow();
+
+        assertThat(newImage.getFileName())
+                .isEqualTo("new-profile.png");
+
+        assertThat(newImage.getFileType())
+                .isEqualTo("image/png");
+
+        assertThat(newImage.getSize())
+                .isEqualTo((long) newData.length);
+
+        Path newFile = STORAGE_PATH.resolve(
+                newImage.getStoragePath()
+        );
+
+        assertThat(newFile).exists();
+
+        assertThat(Files.readAllBytes(newFile))
+                .isEqualTo(newData);
+    }
+
+    @Test
+    @DisplayName("이미지 교체 성공 시 기존 파일과 메타데이터를 삭제한다")
+    void deleteOldProfileImage() {
+        // Given
+        EmployeeResponseDto employee =
+                createEmployeeWithImage();
+
+        Long oldImageId = employee.profileImageId();
+
+        BinaryContent oldImage =
+                binaryContentRepository
+                        .findById(oldImageId)
+                        .orElseThrow();
+
+        Path oldFile = STORAGE_PATH.resolve(
+                oldImage.getStoragePath()
+        );
+
+        Path trashFile = STORAGE_PATH
+                .resolve(".trash")
+                .resolve(oldImage.getStoragePath());
+
+        assertThat(oldFile).exists();
+
+        long beforeFileCount =
+                binaryContentRepository.count();
+
+        FileSaveRequestDto imageRequest =
+                new FileSaveRequestDto(
+                        "replacement.png",
+                        "image/png",
+                        new byte[]{9, 8, 7, 6}
+                );
+
+        // When
+        EmployeeResponseDto updatedEmployee =
+                employeeService.update(
+                        employee.id(),
+                        createImageUpdateRequest(),
+                        imageRequest,
+                        "127.0.0.1"
+                );
+
+        // Then
+        assertThat(updatedEmployee.profileImageId())
+                .isNotNull()
+                .isNotEqualTo(oldImageId);
+
+        assertThat(binaryContentRepository.existsById(
+                oldImageId
+        )).isFalse();
+
+        assertThat(binaryContentRepository.existsById(
+                updatedEmployee.profileImageId()
+        )).isTrue();
+
+        assertThat(binaryContentRepository.count())
+                .isEqualTo(beforeFileCount);
+
+        assertThat(oldFile).doesNotExist();
+
+        assertThat(trashFile).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("퇴사 처리 시 기존 프로필 이미지를 유지한다")
+    void retainProfileImageOnResignation() throws IOException {
+        // Given
+        EmployeeResponseDto employee =
+                createEmployeeWithImage();
+
+        Long oldImageId = employee.profileImageId();
+
+        BinaryContent oldImage =
+                binaryContentRepository
+                        .findById(oldImageId)
+                        .orElseThrow();
+
+        Path oldFile = STORAGE_PATH.resolve(
+                oldImage.getStoragePath()
+        );
+
+        byte[] oldData = Files.readAllBytes(oldFile);
+
+        long beforeFileCount =
+                binaryContentRepository.count();
+
+        assertThat(employee.status())
+                .isEqualTo(EmployeeStatus.ACTIVE);
+
+        EmployeeUpdateRequestDto request =
+                new EmployeeUpdateRequestDto(
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        EmployeeStatus.RESIGNED,
+                        "퇴사 처리"
+                );
+
+        // When
+        EmployeeResponseDto updatedEmployee =
+                employeeService.update(
+                        employee.id(),
+                        request,
+                        null,
+                        "127.0.0.1"
+                );
+
+        // Then
+        assertThat(updatedEmployee.status())
+                .isEqualTo(EmployeeStatus.RESIGNED);
+
+        assertThat(updatedEmployee.profileImageId())
+                .isEqualTo(oldImageId);
+
+        assertThat(employeeRepository.existsById(
+                employee.id()
+        )).isTrue();
+
+        EmployeeResponseDto savedEmployee =
+                employeeService.findById(employee.id());
+
+        assertThat(savedEmployee.status())
+                .isEqualTo(EmployeeStatus.RESIGNED);
+
+        assertThat(savedEmployee.profileImageId())
+                .isEqualTo(oldImageId);
+
+        assertThat(binaryContentRepository.existsById(
+                oldImageId
+        )).isTrue();
+
+        assertThat(binaryContentRepository.count())
+                .isEqualTo(beforeFileCount);
+
+        assertThat(oldFile).exists();
+
+        assertThat(Files.readAllBytes(oldFile))
+                .isEqualTo(oldData);
+    }
+
     private Department createDepartment() {
         Department department = new Department(
                 "테스트부서-" + UUID.randomUUID(),
@@ -238,6 +516,37 @@ public class EmployeeProfileImageIntegrationTest {
                 "개발자",
                 LocalDate.of(2026, 1, 1),
                 "프로필 이미지 통합 테스트"
+        );
+    }
+
+    private EmployeeResponseDto createEmployeeWithImage() {
+        Department department = createDepartment();
+
+        EmployeeCreateRequestDto employeeRequest =
+                createEmployeeRequest(department.getId());
+
+        FileSaveRequestDto imageRequest =
+                new FileSaveRequestDto(
+                        "profile.png",
+                        "image/png",
+                        new byte[]{1, 2, 3, 4}
+                );
+
+        return employeeService.create(
+                employeeRequest,
+                imageRequest
+        );
+    }
+
+    private EmployeeUpdateRequestDto createImageUpdateRequest() {
+        return new EmployeeUpdateRequestDto(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                "프로필 이미지 교체"
         );
     }
 }
