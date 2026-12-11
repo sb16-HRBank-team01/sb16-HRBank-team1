@@ -1,9 +1,5 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +18,13 @@ import java.util.Comparator;
 import java.util.NoSuchElementException;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.*;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-delete-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -55,6 +57,33 @@ class FileDeleteIntegrationTest {
                 "hrbank.file.storage-path",
                 STORAGE_DIRECTORY::toString
         );
+    }
+
+    private static Path createTempDirectory() {
+        try {
+            return Files.createTempDirectory(
+                    "file-delete-test-"
+            );
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to create test directory.",
+                    e
+            );
+        }
+    }
+
+    @AfterAll
+    static void cleanUp() throws IOException {
+        try (Stream<Path> paths =
+                     Files.walk(STORAGE_DIRECTORY)) {
+
+            for (Path path : paths
+                    .sorted(Comparator.reverseOrder())
+                    .toList()) {
+
+                Files.deleteIfExists(path);
+            }
+        }
     }
 
     @Test
@@ -315,32 +344,5 @@ class FileDeleteIntegrationTest {
         return STORAGE_DIRECTORY
                 .resolve(".trash")
                 .resolve(storagePath);
-    }
-
-    private static Path createTempDirectory() {
-        try {
-            return Files.createTempDirectory(
-                    "file-delete-test-"
-            );
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Failed to create test directory.",
-                    e
-            );
-        }
-    }
-
-    @AfterAll
-    static void cleanUp() throws IOException {
-        try (Stream<Path> paths =
-                     Files.walk(STORAGE_DIRECTORY)) {
-
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
-
-                Files.deleteIfExists(path);
-            }
-        }
     }
 }

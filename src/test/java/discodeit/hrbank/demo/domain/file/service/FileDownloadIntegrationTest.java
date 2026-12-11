@@ -1,11 +1,5 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +16,15 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.NoSuchElementException;
 
-import static org.assertj.core.api.Assertions.*;
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-download-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -97,7 +99,7 @@ class FileDownloadIntegrationTest {
         // Then
         assertThat(result.id()).isEqualTo(saved.id());
         assertThat(result.data()).containsExactly(data);
-        assertThat(result.size()).isEqualTo((long) data.length);
+        assertThat(result.size()).isEqualTo(data.length);
     }
 
     @Test
