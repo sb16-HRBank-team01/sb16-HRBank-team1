@@ -7,6 +7,7 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
@@ -492,6 +493,73 @@ public class EmployeeProfileImageIntegrationTest {
 
         assertThat(Files.readAllBytes(oldFile))
                 .isEqualTo(oldData);
+    }
+
+    @Test
+    @DisplayName("직원 프로필 이미지를 다운로드한다")
+    void downloadProfileImage() {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long imageId = employeeService.findById(employee.id()).profileImageId();
+
+        // When
+        FileDownloadResponseDto response = fileService.download(imageId);
+
+        // Then
+        assertThat(response.id()).isEqualTo(imageId);
+        assertThat(response.fileName()).isEqualTo("profile.png");
+        assertThat(response.fileType()).isEqualTo("image/png");
+        assertThat(response.size()).isEqualTo(4L);
+        assertThat(response.data()).isEqualTo(new byte[]{1, 2, 3, 4});
+    }
+
+    @Test
+    @DisplayName("직원 삭제 시 프로필 이미지와 메타데이터를 삭제한다")
+    void deleteEmployeeWithProfileImage() {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long imageId = employee.profileImageId();
+        BinaryContent image = binaryContentRepository.findById(imageId).orElseThrow();
+        Path imageFile = STORAGE_PATH.resolve(image.getStoragePath());
+        Path trashFile = STORAGE_PATH.resolve(".trash").resolve(image.getStoragePath());
+        long beforeFileCount = binaryContentRepository.count();
+        assertThat(imageFile).exists();
+
+        // When
+        employeeService.delete(employee.id(), "직원 삭제", "127.0.0.1");
+
+        // Then
+        assertThat(employeeRepository.existsById(employee.id())).isFalse();
+        assertThat(binaryContentRepository.existsById(imageId)).isFalse();
+        assertThat(binaryContentRepository.count()).isEqualTo(beforeFileCount - 1);
+        assertThat(imageFile).doesNotExist();
+        assertThat(trashFile).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("이미지가 없는 직원을 삭제해도 다른 직원의 이미지는 유지한다")
+    void deleteEmployeeWithoutProfileImage() throws IOException {
+        // Given
+        EmployeeResponseDto otherEmployee = createEmployeeWithImage();
+        Long otherImageId = otherEmployee.profileImageId();
+        BinaryContent otherImage = binaryContentRepository.findById(otherImageId).orElseThrow();
+        Path otherFile = STORAGE_PATH.resolve(otherImage.getStoragePath());
+        byte[] otherData = Files.readAllBytes(otherFile);
+        Department department = createDepartment();
+        EmployeeResponseDto employee = employeeService.create(
+                createEmployeeRequest(department.getId()), null);
+        long beforeFileCount = binaryContentRepository.count();
+        assertThat(employee.profileImageId()).isNull();
+
+        // When
+        employeeService.delete(employee.id(), "직원 삭제", "127.0.0.1");
+
+        // Then
+        assertThat(employeeRepository.existsById(employee.id())).isFalse();
+        assertThat(employeeService.findById(otherEmployee.id()).profileImageId()).isEqualTo(otherImageId);
+        assertThat(binaryContentRepository.existsById(otherImageId)).isTrue();
+        assertThat(binaryContentRepository.count()).isEqualTo(beforeFileCount);
+        assertThat(Files.readAllBytes(otherFile)).isEqualTo(otherData);
     }
 
     private Department createDepartment() {
