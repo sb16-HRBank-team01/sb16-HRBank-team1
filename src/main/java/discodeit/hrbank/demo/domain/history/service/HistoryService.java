@@ -1,5 +1,15 @@
 package discodeit.hrbank.demo.domain.history.service;
 
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
+import discodeit.hrbank.demo.domain.history.entity.ChangeType;
+import discodeit.hrbank.demo.domain.history.entity.DiffLog;
+import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -8,17 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-
-import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
-import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
-import discodeit.hrbank.demo.domain.history.entity.ChangeType;
-import discodeit.hrbank.demo.domain.history.entity.DiffLog;
-import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
-import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
-import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
-import lombok.RequiredArgsConstructor;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
