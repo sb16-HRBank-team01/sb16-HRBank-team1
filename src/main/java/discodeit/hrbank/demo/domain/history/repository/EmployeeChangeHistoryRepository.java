@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.time.Instant;
 
-public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeChangeHistory, Long> {
+public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeChangeHistory, Long>, EmployeeChangeHistoryQueryRepository {
 
     Optional<EmployeeChangeHistory> findTopByOrderByCreatedAtDesc();
 

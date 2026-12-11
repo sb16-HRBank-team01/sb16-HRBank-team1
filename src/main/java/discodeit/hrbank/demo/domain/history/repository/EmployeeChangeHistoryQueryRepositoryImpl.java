@@ -13,7 +13,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeHistoryQueryRepository{
 
-    private EntityManager entityManager;
+    private final EntityManager entityManager;
 
     @Override
     public List<EmployeeChangeHistory> findBySearchCondition(ChangeLogSearchRequestDto request) {
