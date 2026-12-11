@@ -56,7 +56,7 @@ application-local.yml
 application-prod.yml
 
 # Runtime files (profile images, backup CSV, error logs)
-storage/
+/storage/
 logs/
 *.log
 
