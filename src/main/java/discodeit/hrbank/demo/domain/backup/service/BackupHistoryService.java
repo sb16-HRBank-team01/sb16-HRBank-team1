@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -113,22 +114,20 @@ public class BackupHistoryService {
         };
     }
 
+
     @Transactional(readOnly = true)
     public BackupResponseDto findLatestBackup(BackupHistoryStatus status) {
-        BackupHistorySearchRequestDto request = new BackupHistorySearchRequestDto(
-                null,
-                status,
-                null,
-                null,
-                null,
-                null,
-                1,
-                BackupHistorySearchRequestDto.SortField.ENDED_AT, Sort.Direction.DESC);
+        Optional<BackupHistory> latestBackup;
 
-        return backupHistoryRepository.findBySearchCondition(request)
-                .stream()
-                .filter(history -> status != BackupHistoryStatus.COMPLETED || history.getEndedAt() != null)
-                .findFirst()
+        if (status == BackupHistoryStatus.IN_PROGRESS) {
+            latestBackup = backupHistoryRepository
+                    .findTopByStatusOrderByStartedAtDescIdDesc(status);
+        } else {
+            latestBackup = backupHistoryRepository
+                    .findTopByStatusAndEndedAtIsNotNullOrderByEndedAtDescIdDesc(status);
+        }
+
+        return latestBackup
                 .map(backupHistoryMapper::toBackupDto)
                 .orElse(null);
     }

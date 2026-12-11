@@ -11,4 +11,7 @@ public interface BackupHistoryRepository extends JpaRepository<BackupHistory, Lo
 
     boolean existsByStatus(BackupHistoryStatus status);
 
+    Optional<BackupHistory> findTopByStatusOrderByStartedAtDescIdDesc(BackupHistoryStatus status);
+
+    Optional<BackupHistory> findTopByStatusAndEndedAtIsNotNullOrderByEndedAtDescIdDesc(BackupHistoryStatus status);
 }
