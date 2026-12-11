@@ -1,20 +1,20 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-import lombok.RequiredArgsConstructor;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BackupService {
+
     private final BackupHistoryService backupHistoryService;
     private final BackupCsvManager backupCsvManager;
 
@@ -28,36 +28,83 @@ public class BackupService {
     }
 
     public BackupResponseDto runBackup(String worker) {
-        BackupResponseDto historyDto = backupHistoryService.createBackupHistory(worker);
+        BackupResponseDto historyDto =
+                backupHistoryService.createBackupHistory(worker);
+
         if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
         }
 
-        Path filePath = null;
+        Path csvFilePath = null;
+
         try {
-            filePath = backupCsvManager.createCsvFile(historyDto);
-            return backupHistoryService.updateToCompleted(historyDto.id(), filePath);
+            csvFilePath =
+                    backupCsvManager.createCsvFile(historyDto);
+
+            return backupHistoryService.updateToCompleted(
+                    historyDto.id(),
+                    csvFilePath
+            );
 
         } catch (RuntimeException e) {
-            BusinessLogicException deleteException = null;
+            deleteTemporaryFile(csvFilePath);
+            csvFilePath = null;
 
-            if (filePath != null) {
-                try {
-                    Files.deleteIfExists(filePath);
-                } catch (IOException ioException) {
-                    deleteException = new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
-                    deleteException.addSuppressed(ioException);
-                }
-            }
+            return handleBackupFailure(historyDto, e);
 
-            filePath = backupCsvManager.createErrorLogFile(historyDto, e);
-            BackupResponseDto failedDto = backupHistoryService.updateToFailed(historyDto.id(), filePath);
+        } finally {
+            deleteTemporaryFile(csvFilePath);
+        }
+    }
 
-            if (deleteException != null) {
-                throw deleteException;
-            }
+    private BackupResponseDto handleBackupFailure(
+            BackupResponseDto historyDto,
+            RuntimeException cause
+    ) {
+        Path logFilePath = null;
 
-            return failedDto;
+        try {
+            logFilePath =
+                    backupCsvManager.createErrorLogFile(
+                            historyDto,
+                            cause
+                    );
+
+            return backupHistoryService.updateToFailed(
+                    historyDto.id(),
+                    logFilePath
+            );
+
+        } catch (RuntimeException e) {
+            e.addSuppressed(cause);
+
+            log.error(
+                    "Failed to save backup error log. historyId={}",
+                    historyDto.id(),
+                    e
+            );
+
+            throw e;
+
+        } finally {
+            deleteTemporaryFile(logFilePath);
+        }
+    }
+
+    private void deleteTemporaryFile(Path filePath) {
+        if (filePath == null) {
+            return;
+        }
+
+        try {
+            Files.deleteIfExists(filePath);
+
+        } catch (IOException | RuntimeException e) {
+            log.error(
+                    "Failed to delete temporary backup file: {}",
+                    filePath,
+                    e
+            );
         }
     }
 }
