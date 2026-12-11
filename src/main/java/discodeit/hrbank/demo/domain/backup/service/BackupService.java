@@ -3,7 +3,6 @@ package discodeit.hrbank.demo.domain.backup.service;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import lombok.RequiredArgsConstructor;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -27,33 +26,28 @@ public class BackupService {
 
     public BackupResponseDto runBackup(String worker) {
         BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
-        if (BackupHistoryStatus.SKIPPED == historyDto.status()) {
+        if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
         }
 
-        Path csvFilePath = null;
+        Path filePath = null;
         try {
-            csvFilePath = this.backupCsvManager.exportCsv(historyDto);
-
-            // 임시 백업 파일 ID
-            Long backupFileId = 1L;
-            return this.backupHistoryService.updateToCompleted(historyDto.id(), backupFileId);
+            filePath = this.backupCsvManager.createCsvFile(historyDto);
+            return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
         } catch (Exception e) {
-            // 작성 중인 백업 파일 삭제
-            if (csvFilePath != null) {
+            // 커스템 예외로 변경 예정
+            if (filePath != null) {
                 try {
-                    Files.deleteIfExists(csvFilePath);
+                    Files.deleteIfExists(filePath);
                 } catch (IOException ex) {
                     throw new RuntimeException(ex);
                 }
             }
 
-            csvFilePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
-            // 임시 로그 파일 ID
-            Long errorLogFileId = 1L;
-            this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
-            throw e;
+            filePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
+            this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
+            return historyDto;
         }
     }
 }

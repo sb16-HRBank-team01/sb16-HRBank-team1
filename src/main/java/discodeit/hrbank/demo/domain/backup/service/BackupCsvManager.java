@@ -30,7 +30,7 @@ public class BackupCsvManager {
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").withZone(ZoneId.of("Asia/Seoul"));
 
     @Transactional(readOnly = true)
-    public Path exportCsv(BackupResponseDto historyDto) {
+    public Path createCsvFile(BackupResponseDto historyDto) {
         String fileName = createBackupFileName(historyDto.worker(), historyDto.startedAt());
         Path tempFile = null;
 
@@ -89,6 +89,7 @@ public class BackupCsvManager {
             String logContent = createErrorLogContent(backupDto, exception);
             Files.writeString(tempFile, logContent, StandardCharsets.UTF_8);
 
+            return tempFile;
         } catch (Exception e) {
             if (tempFile != null) {
                 try {
@@ -99,7 +100,6 @@ public class BackupCsvManager {
             }
             throw new RuntimeException("에러 로그 파일 생성 실패", e);
         }
-        return Path.of("");
     }
 
     private String createBackupFileName(String worker, Instant startedAtFrom) {
