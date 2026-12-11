@@ -23,62 +23,30 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class HistoryService {
+
     private final EmployeeChangeHistoryRepository historyRepository;
     private final HistoryMapper historyMapper;
 
     @Transactional
-    public void recordCreated(Employee createdEmployee,String memo, String ipAddress){
+    public void recordCreated(Employee createdEmployee, String memo, String ipAddress) {
         EmployeeSnapshot after = historyMapper.toSnapshot(createdEmployee);
-
-        EmployeeChangeHistory history = EmployeeChangeHistory.builder()
-                .type(ChangeType.CREATED)
-                .employeeNumber(after.employeeNumber())
-                .employeeName(after.name())
-                .profileImageId(after.profileImageId())
-                .memo(memo)
-                .ipAddress(ipAddress)
-                .build();
-
-        List<DiffLog> diffs = extractDiffs(null, after);
-        diffs.forEach(history::addDiffLog);
-
-        historyRepository.save(history);
+        saveHistory(ChangeType.CREATED, after, extractDiffs(null, after), memo, ipAddress);
     }
+
     @Transactional
-    public void recordUpdated(EmployeeSnapshot before, Employee updatedEmployee, String memo, String ipAddress){
+    public void recordUpdated(EmployeeSnapshot before, Employee updatedEmployee, String memo, String ipAddress) {
         EmployeeSnapshot after = historyMapper.toSnapshot(updatedEmployee);
-        List<DiffLog> diffs =extractDiffs(before,after);
-        if (diffs.isEmpty() && (memo == null || memo.isBlank())){
+        List<DiffLog> diffs = extractDiffs(before, after);
+        if (diffs.isEmpty()) {
             return;
         }
-        EmployeeChangeHistory history = EmployeeChangeHistory.builder()
-                .type(ChangeType.UPDATED)
-                .employeeNumber(after.employeeNumber())
-                .employeeName(after.name())
-                .profileImageId(after.profileImageId())
-                .memo(memo)
-                .ipAddress(ipAddress)
-                .build();
-        diffs.forEach(history::addDiffLog);
-        historyRepository.save(history);
+        saveHistory(ChangeType.UPDATED, after, diffs, memo, ipAddress);
     }
+
     @Transactional
-    public void recordDeleted(Employee deletedEmployee, String memo, String ipAddress){
-        EmployeeSnapshot before= historyMapper.toSnapshot(deletedEmployee);
-
-        EmployeeChangeHistory history = EmployeeChangeHistory.builder()
-                .type(ChangeType.DELETED)
-                .employeeNumber(before.employeeNumber())
-                .employeeName(before.name())
-                .profileImageId(before.profileImageId())
-                .memo(memo)
-                .ipAddress(ipAddress)
-                .build();
-
-        List<DiffLog> diffs = extractDiffs(before,null);
-        diffs.forEach(history::addDiffLog);
-
-        historyRepository.save(history);
+    public void recordDeleted(Employee deletedEmployee, String memo, String ipAddress) {
+        EmployeeSnapshot before = historyMapper.toSnapshot(deletedEmployee);
+        saveHistory(ChangeType.DELETED, before, extractDiffs(before, null), memo, ipAddress);
     }
 
     @Transactional(readOnly = true)
@@ -133,6 +101,25 @@ public class HistoryService {
         return historyRepository.countByCreatedAtBetween(resolvedFromDate, resolvedToDate);
     }
 
+    private void saveHistory(
+            ChangeType type,
+            EmployeeSnapshot target,
+            List<DiffLog> diffs,
+            String memo,
+            String ipAddress
+    ) {
+        EmployeeChangeHistory history = EmployeeChangeHistory.of(
+                type,
+                target.employeeNumber(),
+                target.name(),
+                target.profileImageId(),
+                memo,
+                ipAddress,
+                diffs
+        );
+        historyRepository.save(history);
+    }
+
     private String createNextCursor(
             EmployeeChangeHistory history,
             ChangeLogSearchRequestDto.SortField sortField
@@ -143,8 +130,6 @@ public class HistoryService {
         };
     }
 
-
-
     private void addDiffIfChanged(List<DiffLog> diffs, String propertyName, String beforeVal, String afterVal) {
         if (!Objects.equals(beforeVal, afterVal)) {
             diffs.add(DiffLog.builder()
@@ -154,6 +139,7 @@ public class HistoryService {
                     .build());
         }
     }
+
     private List<DiffLog> extractDiffs(EmployeeSnapshot before, EmployeeSnapshot after) {
         List<DiffLog> diffs = new ArrayList<>();
 
