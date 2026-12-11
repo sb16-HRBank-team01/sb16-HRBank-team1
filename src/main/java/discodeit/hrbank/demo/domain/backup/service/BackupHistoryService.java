@@ -82,7 +82,7 @@ public class BackupHistoryService {
     }
 
     @Transactional
-    public void updateToFailed(Long backupHistoryId, Path logFilePath) {
+    public BackupResponseDto updateToFailed(Long backupHistoryId, Path logFilePath) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
 
@@ -98,7 +98,8 @@ public class BackupHistoryService {
         }
 
         binaryContentRepository.save(binaryContent);
-        history.update(BackupHistoryStatus.FAILED, Instant.now(), binaryContent);
+        return this.backupHistoryMapper.toBackupDto(
+                history.update(BackupHistoryStatus.FAILED, Instant.now(), binaryContent));
     }
 
     @Transactional(readOnly = true)

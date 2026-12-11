@@ -22,8 +22,8 @@ public class BackupService {
     }
 
     //    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
-    public BackupResponseDto runBatchBackup() {
-        return runBackup("system");
+    public void runBatchBackup() {
+        runBackup("system");
     }
 
     public BackupResponseDto runBackup(String worker) {
@@ -38,17 +38,25 @@ public class BackupService {
             return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
         } catch (RuntimeException e) {
+            BusinessLogicException deleteException = null;
+
             if (filePath != null) {
                 try {
                     Files.deleteIfExists(filePath);
-                } catch (IOException ex) {
-                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                } catch (IOException ioException) {
+                    deleteException = new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                    deleteException.addSuppressed(ioException);
                 }
             }
 
             filePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
-            this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
-            return historyDto;
+            BackupResponseDto failedDto = this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
+
+            if (deleteException != null) {
+                throw deleteException;
+            }
+
+            return failedDto;
         }
     }
 }
