@@ -1,6 +1,9 @@
 package discodeit.hrbank.demo.domain.history.service;
 
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
 import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 import discodeit.hrbank.demo.domain.history.entity.DiffLog;
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
@@ -10,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -74,6 +79,68 @@ public class HistoryService {
         diffs.forEach(history::addDiffLog);
 
         historyRepository.save(history);
+    }
+
+    @Transactional(readOnly = true)
+    public CursorPageResponseDto<ChangeLogResponseDto> findAllChangeLogs(ChangeLogSearchRequestDto request) {
+        List<EmployeeChangeHistory> histories = historyRepository.findBySearchCondition(request);
+
+        boolean hasNext = histories.size() > request.size();
+        List<EmployeeChangeHistory> pageContent = histories.subList(
+                0,
+                Math.min(histories.size(), request.size())
+        );
+
+        List<ChangeLogResponseDto> content = pageContent.stream()
+                .map(historyMapper::toResponseDto)
+                .toList();
+
+        EmployeeChangeHistory lastHistory = hasNext
+                ? pageContent.get(pageContent.size() - 1)
+                : null;
+
+        String nextCursor = lastHistory == null
+                ? null
+                : createNextCursor(lastHistory, request.sortField());
+
+        Long nextIdAfter = lastHistory == null
+                ? null
+                : lastHistory.getId();
+
+        long totalElements = historyRepository.countBySearchCondition(request);
+
+        return new CursorPageResponseDto<>(
+                content,
+                nextCursor,
+                nextIdAfter,
+                request.size(),
+                totalElements,
+                hasNext
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public long countChangeLogs(Instant fromDate, Instant toDate) {
+        Instant resolvedToDate = (toDate != null) ? toDate : Instant.now();
+        Instant resolvedFromDate = (fromDate != null)
+                ? fromDate
+                : resolvedToDate.minus(7, ChronoUnit.DAYS);
+
+        if (resolvedFromDate.isAfter(resolvedToDate)) {
+            throw new IllegalArgumentException("시작 일시는 종료 일시보다 늦을 수 없습니다.");
+        }
+
+        return historyRepository.countByCreatedAtBetween(resolvedFromDate, resolvedToDate);
+    }
+
+    private String createNextCursor(
+            EmployeeChangeHistory history,
+            ChangeLogSearchRequestDto.SortField sortField
+    ) {
+        return switch (sortField) {
+            case AT -> history.getCreatedAt().toString();
+            case IP_ADDRESS -> history.getIpAddress();
+        };
     }
 
 
