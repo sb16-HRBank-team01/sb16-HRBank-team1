@@ -1,13 +1,5 @@
 package discodeit.hrbank.demo.domain.department.service;
 
-import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
-import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +12,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor

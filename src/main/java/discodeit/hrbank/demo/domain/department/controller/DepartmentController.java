@@ -1,14 +1,23 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import discodeit.hrbank.demo.domain.department.controller.api.DepartmentApi;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
 import discodeit.hrbank.demo.domain.department.service.DepartmentService;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/departments")
