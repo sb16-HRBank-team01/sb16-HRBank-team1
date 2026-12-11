@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
+import jakarta.validation.Valid;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
@@ -45,6 +46,7 @@ public class EmployeeController {
     )
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EmployeeResponseDto> createEmployee(
+            @Valid
             @RequestPart("employee")
             EmployeeCreateRequestDto employeeCreateRequestDto,
 
