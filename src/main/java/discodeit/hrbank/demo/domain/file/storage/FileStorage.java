@@ -5,4 +5,10 @@ public interface FileStorage {
     String save(byte[] data);
 
     void delete(String storagePath);
+
+    boolean moveToTrash(String storagePath);
+
+    void restoreFromTrash(String storagePath);
+
+    void deleteFromTrash(String storagePath);
 }
