@@ -37,7 +37,8 @@ public class EmployeeService {
 
     public EmployeeResponseDto create(
             EmployeeCreateRequestDto employeeCreateRequestDto,
-            FileSaveRequestDto profileImageRequest
+            FileSaveRequestDto profileImageRequest,
+            String ipAddress
     ) {
         Department department = departmentRepository
                 .findById(employeeCreateRequestDto.departmentId())
@@ -68,7 +69,12 @@ public class EmployeeService {
 
         Employee savedEmployee =
                 employeeRepository.saveAndFlush(employee);
-
+        //직원 등록 변경이력 기록
+        historyService.recordCreated(
+                savedEmployee,
+                employeeCreateRequestDto.memo(),
+                ipAddress
+        );
         return employeeMapper.toDto(savedEmployee);
     }
 
