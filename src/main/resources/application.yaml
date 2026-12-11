@@ -14,3 +14,7 @@ spring:
       data-locations: [ ]
 server:
   port: 8080
+
+hrbank:
+  file:
+    storage-path: ${FILE_STORAGE_PATH:./storage/files}

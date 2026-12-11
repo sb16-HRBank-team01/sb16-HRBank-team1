@@ -1,0 +1,171 @@
+package discodeit.hrbank.demo.domain.backup.service;
+
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Iterator;
+import java.util.stream.Stream;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class BackupCsvManager {
+    private final EmployeeRepository employeeRepository;
+    private final EntityManager em;
+    private static final DateTimeFormatter FILE_TIMESTAMP_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").withZone(ZoneId.of("Asia/Seoul"));
+
+    @Transactional(readOnly = true)
+    public Path createCsvFile(BackupResponseDto historyDto) {
+        String fileName = createBackupFileName(historyDto.worker(), historyDto.startedAt());
+        Path tempFile = null;
+
+        try {
+            Path baseDir = Paths.get(".hrbank");
+            Files.createDirectories(baseDir);
+            tempFile = baseDir.resolve(fileName);
+
+            try (Stream<Employee> employeeStream = employeeRepository.streamAllBy();
+                 BufferedWriter writer = Files.newBufferedWriter(tempFile, StandardCharsets.UTF_8)) {
+
+                writer.write("ID,사번,이름,이메일,부서,직급,입사일,상태,프로필ID,생성일,수정일");
+                writer.newLine();
+
+                Iterator<Employee> iterator = employeeStream.iterator();
+                int count = 0;
+
+                while (iterator.hasNext()) {
+                    Employee emp = iterator.next();
+                    writer.write(toCsvLine(emp));
+                    writer.newLine();
+
+                    if (++count % 1000 == 0) {
+                        writer.flush();
+                        em.clear();
+                    }
+                }
+                writer.flush();
+            }
+            return tempFile;
+
+        } catch (IOException e) {
+            if (tempFile != null) {
+                try {
+                    Files.deleteIfExists(tempFile);
+                } catch (IOException ioException) {
+                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                }
+            }
+            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_CREATE_FAILED);
+        }
+    }
+
+    public Path createErrorLogFile(BackupResponseDto backupDto, Exception exception) {
+        String fileName = createErrorLogName(backupDto.worker(), backupDto.startedAt());
+        Path tempFile = null;
+
+        try {
+            Path baseDir = Paths.get(".hrbank_log");
+            Files.createDirectories(baseDir);
+            tempFile = baseDir.resolve(fileName);
+
+            log.error("[백업 실패] historyId={}, worker={}, startedAt={}",
+                    backupDto.id(), backupDto.worker(), backupDto.startedAt(), exception);
+
+            String logContent = createErrorLogContent(backupDto, exception);
+            Files.writeString(tempFile, logContent, StandardCharsets.UTF_8);
+
+            return tempFile;
+        } catch (IOException e) {
+            if (tempFile != null) {
+                try {
+                    Files.deleteIfExists(tempFile);
+                } catch (IOException ioException) {
+                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                }
+            }
+            throw new BusinessLogicException(ExceptionCode.BACKUP_ERROR_LOG_CREATE_FAILED);
+        }
+    }
+
+    private String createBackupFileName(String worker, Instant startedAtFrom) {
+        String backupType = "system".equalsIgnoreCase(worker) ? "batch" : "manual";
+        String timestamp = FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
+
+        return String.format("hrbank_backup_%s_%s.csv", backupType, timestamp);
+    }
+
+    private String createErrorLogName(String worker, Instant startedAtFrom) {
+        String backupType = "system".equalsIgnoreCase(worker) ? "batch" : "manual";
+        String timestamp = FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
+
+        return String.format("hrbank_backup_error_%s_%s.log", backupType, timestamp);
+    }
+
+    private String toCsvLine(Employee emp) {
+        return String.join(",",
+                String.valueOf(emp.getId()),
+                emp.getEmployeeNumber(),
+                emp.getName(),
+                emp.getEmail(),
+                emp.getDepartment().getName(),
+                emp.getPosition(),
+                emp.getHireDate().toString(),
+                emp.getStatus().name(),
+                emp.getProfileImage() != null ? emp.getProfileImage().getId().toString() : null,
+                emp.getCreatedAt().toString(),
+                emp.getUpdatedAt().toString()
+        );
+    }
+
+    private String createErrorLogContent(BackupResponseDto backupDto, Exception exception) {
+        StringWriter sw = new StringWriter();
+        exception.printStackTrace(new PrintWriter(sw));
+        String stackTrace = sw.toString();
+
+        String startedAtStr = backupDto.startedAt() != null ? FILE_TIMESTAMP_FORMATTER.format(backupDto.startedAt())
+                : "null";
+        String errorTimeStr = FILE_TIMESTAMP_FORMATTER.format(Instant.now());
+        String backupType = "system".equals(backupDto.worker()) ? "Batch" : "Manual";
+
+        return """
+                ============================================================
+                [BACKUP ERROR REPORT]
+                History ID     : %d
+                Backup Type    : %s
+                Worker         : %s
+                Started At     : %s
+                Error Time     : %s
+                Exception Type : %s
+                Error Message  : %s
+                ============================================================
+                [STACK TRACE]
+                %s
+                """.formatted(
+                backupDto.id(),
+                backupType,
+                backupDto.worker(),
+                startedAtStr,
+                errorTimeStr,
+                exception.getClass().getName(),
+                exception.getMessage() != null ? exception.getMessage() : "No message",
+                stackTrace
+        );
+    }
+}

@@ -2,6 +2,8 @@ package discodeit.hrbank.demo.domain.backup.service;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,48 +15,48 @@ import java.nio.file.Path;
 @RequiredArgsConstructor
 public class BackupService {
     private final BackupHistoryService backupHistoryService;
+    private final BackupCsvManager backupCsvManager;
 
-    public BackupResponseDto runBackup(String remoteAddr) {
-        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(remoteAddr);
-        if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
+    public BackupResponseDto runManualBackup(String remoteAddr) {
+        return runBackup(remoteAddr);
+    }
+
+    //    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
+    public void runBatchBackup() {
+        runBackup("system");
+    }
+
+    public BackupResponseDto runBackup(String worker) {
+        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
+        if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
         }
 
-        Path csvFilePath = null;
+        Path filePath = null;
         try {
-            csvFilePath = createEmployeeCsvFile();
+            filePath = this.backupCsvManager.createCsvFile(historyDto);
+            return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
-            // 임시 백업 파일 ID
-            // Long backupFileId = this.binaryContentService.save(csvFilePath);
-            Long backupFileId = 1L;
-            return this.backupHistoryService.updateToCompleted(historyDto.id(), backupFileId);
+        } catch (RuntimeException e) {
+            BusinessLogicException deleteException = null;
 
-        } catch (Exception e) {
-            // 작성 중인 백업 파일 삭제
-            if (csvFilePath != null) {
+            if (filePath != null) {
                 try {
-                    Files.deleteIfExists(csvFilePath);
-                } catch (IOException ex) {
-                    throw new RuntimeException(ex);
+                    Files.deleteIfExists(filePath);
+                } catch (IOException ioException) {
+                    deleteException = new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                    deleteException.addSuppressed(ioException);
                 }
             }
 
-            csvFilePath = createErrorLogFile();
-            // 임시 로그 파일 ID
-            // Long errorLogFileId = this.binaryContentService.save(csvFilePath);
-            Long errorLogFileId = 1L;
-            this.backupHistoryService.updateToFailed(historyDto.id(), errorLogFileId);
-            throw e;
+            filePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
+            BackupResponseDto failedDto = this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
+
+            if (deleteException != null) {
+                throw deleteException;
+            }
+
+            return failedDto;
         }
-    }
-
-    // TODO: CSV 파일 저장
-    private Path createEmployeeCsvFile() {
-        return Path.of("");
-    }
-
-    // TODO: 에러 로그 파일 저장
-    private Path createErrorLogFile() {
-        return Path.of("");
     }
 }
