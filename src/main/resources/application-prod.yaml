@@ -15,3 +15,8 @@ spring:
 scheduler:
   backup:
     rate: PT1H
+
+
+hrbank:
+  file:
+    storage-path: ./

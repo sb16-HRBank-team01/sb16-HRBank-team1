@@ -22,9 +22,9 @@ public enum ExceptionCode {
 
     // 수정 이력 관리
 
-    // 데이터 백업
-
     // 파일 관리
+
+    // 데이터 백업
     BACKUP_ALREADY_RUNNING(HttpStatus.CONFLICT, "이미 진행중인 백업이 존재합니다."),
     BACKUP_FILE_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 생성에 실패했습니다."),
     BACKUP_TEMP_FILE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "임시 백업 파일 삭제에 실패했습니다."),

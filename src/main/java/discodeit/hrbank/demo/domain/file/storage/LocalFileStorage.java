@@ -19,6 +19,7 @@ public class LocalFileStorage implements FileStorage {
 
     private final Path rootPath;
     private final Path trashPath;
+    private final Path backupPath;
 
     public LocalFileStorage(
             @Value("${hrbank.file.storage-path}") String storagePath
@@ -27,6 +28,7 @@ public class LocalFileStorage implements FileStorage {
                 .toAbsolutePath()
                 .normalize();
 
+        this.backupPath = rootPath.resolve(".hrbank");
         this.trashPath = rootPath.resolve(".trash");
     }
 
@@ -188,20 +190,26 @@ public class LocalFileStorage implements FileStorage {
     }
 
     private Path resolvePath(String storagePath) {
-        if (storagePath == null ||
-                !storagePath.matches(
-                        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-                )) {
-            throw new IllegalArgumentException(
-                    "유효하지 않은 파일 저장 경로입니다."
-            );
+        if (storagePath == null) {
+            throw new IllegalArgumentException("유효하지 않은 파일 저장 경로입니다.");
         }
 
-        Path targetPath = rootPath
-                .resolve(storagePath)
-                .normalize();
+        boolean isBackupFile =
+                storagePath.matches("^hrbank_backup_(batch|manual)_\\d{8}_\\d{6}\\.csv$")
+                        || storagePath.matches("^hrbank_backup_error_(batch|manual)_\\d{8}_\\d{6}\\.log$");
 
-        if (!targetPath.startsWith(rootPath)) {
+        boolean isValidFile =
+                storagePath.matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+                        || isBackupFile;
+
+        if (!isValidFile) {
+            throw new IllegalArgumentException("유효하지 않은 파일 저장 경로입니다.");
+        }
+
+        Path basePath = isBackupFile ? backupPath : rootPath;
+        Path targetPath = basePath.resolve(storagePath).normalize();
+
+        if (!targetPath.startsWith(basePath)) {
             throw new IllegalArgumentException(
                     "허용되지 않는 파일 저장 경로입니다."
             );

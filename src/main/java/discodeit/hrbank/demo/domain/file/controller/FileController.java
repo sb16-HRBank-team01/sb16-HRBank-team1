@@ -22,26 +22,13 @@ public class FileController {
 
     private final FileService fileService;
 
-    @GetMapping("/{fileId}")
-    public ResponseEntity<byte[]> download(
-            @PathVariable("fileId") Long fileId
-    ) {
-        FileDownloadResponseDto response =
-                fileService.download(fileId);
-
-        ContentDisposition contentDisposition =
-                ContentDisposition.attachment()
-                        .filename(
-                                response.fileName(),
-                                StandardCharsets.UTF_8
-                        )
-                        .build();
+    @GetMapping("/{fileId}/download")
+    public ResponseEntity<byte[]> download(@PathVariable("fileId") Long fileId) {
+        FileDownloadResponseDto response = fileService.download(fileId);
+        ContentDisposition contentDisposition = ContentDisposition.attachment().filename(response.fileName(), StandardCharsets.UTF_8).build();
 
         return ResponseEntity.ok()
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        contentDisposition.toString()
-                )
+                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
                 .contentType(resolveMediaType(response.fileType()))
                 .contentLength(response.data().length)
                 .body(response.data());
@@ -49,12 +36,8 @@ public class FileController {
 
     private MediaType resolveMediaType(String fileType) {
         try {
-            MediaType mediaType =
-                    MediaType.parseMediaType(fileType);
-
-            return mediaType.isConcrete()
-                    ? mediaType
-                    : MediaType.APPLICATION_OCTET_STREAM;
+            MediaType mediaType = MediaType.parseMediaType(fileType);
+            return mediaType.isConcrete() ? mediaType : MediaType.APPLICATION_OCTET_STREAM;
 
         } catch (IllegalArgumentException e) {
             return MediaType.APPLICATION_OCTET_STREAM;

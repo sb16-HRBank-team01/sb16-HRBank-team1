@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
@@ -23,7 +24,6 @@ import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepo
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -62,7 +62,7 @@ public class BackupHistoryService {
 
         BinaryContent binaryContent = null;
         try {
-            binaryContent = new BinaryContent(csvFilePath.getFileName().toString(), "text/csv", Files.size(csvFilePath), csvFilePath.toString());
+            binaryContent = new BinaryContent(csvFilePath.getFileName().toString(), "text/csv", Files.size(csvFilePath), csvFilePath.getFileName().toString());
         } catch (IOException e) {
             throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
         }
