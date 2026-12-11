@@ -1,7 +1,5 @@
 package discodeit.hrbank.demo.domain.department.repository;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +10,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-import static org.junit.jupiter.api.Assertions.*;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=create-drop",
@@ -101,19 +104,19 @@ class DepartmentDeleteRepositoryTest {
 
     private void insertEmployee(Long departmentId) {
         jdbcTemplate.update("""
-                INSERT INTO employees (
-                    employee_number,
-                    name,
-                    email,
-                    department_id,
-                    position,
-                    hire_date,
-                    status,
-                    created_at,
-                    updated_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-                """,
+                        INSERT INTO employees (
+                            employee_number,
+                            name,
+                            email,
+                            department_id,
+                            position,
+                            hire_date,
+                            status,
+                            created_at,
+                            updated_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                        """,
                 "TEST-001",
                 "테스트직원",
                 "delete-test@example.com",

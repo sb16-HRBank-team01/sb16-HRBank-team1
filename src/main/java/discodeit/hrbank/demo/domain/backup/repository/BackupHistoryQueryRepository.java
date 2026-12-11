@@ -1,9 +1,9 @@
 package discodeit.hrbank.demo.domain.backup.repository;
 
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
-
-import java.util.List;
 
 public interface BackupHistoryQueryRepository {
 

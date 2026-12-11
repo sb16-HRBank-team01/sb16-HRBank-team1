@@ -25,7 +25,7 @@ CREATE TABLE files
 
     CONSTRAINT pk_files PRIMARY KEY (id),
     CONSTRAINT chk_files_size CHECK (size >= 0)
-    );
+);
 
 
 -- 3. 직원 (employees)

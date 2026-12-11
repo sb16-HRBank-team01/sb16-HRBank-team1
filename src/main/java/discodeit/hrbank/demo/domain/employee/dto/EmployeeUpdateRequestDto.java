@@ -1,11 +1,11 @@
 package discodeit.hrbank.demo.domain.employee.dto;
 
+import java.time.LocalDate;
+
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
-
-import java.time.LocalDate;
 
 public record EmployeeUpdateRequestDto(
         @Pattern(regexp = "(?s).*\\S.*", message = "Name must not be blank.")
@@ -26,4 +26,5 @@ public record EmployeeUpdateRequestDto(
         EmployeeStatus status,
 
         String memo
-) {}
+) {
+}

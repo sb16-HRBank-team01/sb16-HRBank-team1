@@ -1,6 +1,5 @@
 package discodeit.hrbank.demo.domain.file.storage;
 
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,7 +12,10 @@ import java.nio.file.Path;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
+import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LocalFileStorageDownloadTest {
 
