@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.entity;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -13,6 +8,24 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.UUID;
+
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "employees")
@@ -64,6 +77,11 @@ public class Employee {
         this.profileImage = profileImage;
     }
 
+    private static String generateEmployeeNumber() {
+        String random = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
+    }
+
     public void update(
             String name,
             String email,
@@ -99,10 +117,5 @@ public class Employee {
 
     public void updateProfileImage(BinaryContent profileImage) {
         this.profileImage = profileImage;
-    }
-
-    private static String generateEmployeeNumber() {
-        String random = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
     }
 }

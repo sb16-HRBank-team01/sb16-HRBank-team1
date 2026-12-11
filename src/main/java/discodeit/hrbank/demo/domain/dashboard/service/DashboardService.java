@@ -1,16 +1,5 @@
 package discodeit.hrbank.demo.domain.dashboard.service;
 
-import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
-import discodeit.hrbank.demo.domain.dashboard.mapper.DashboardMapper;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +8,16 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
+import discodeit.hrbank.demo.domain.dashboard.mapper.DashboardMapper;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor

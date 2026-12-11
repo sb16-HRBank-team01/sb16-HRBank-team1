@@ -1,8 +1,5 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
-import discodeit.hrbank.demo.domain.department.exception.DepartmentExceptionHandler;
-import discodeit.hrbank.demo.domain.department.service.DepartmentService;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,9 +11,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.NoSuchElementException;
 
-import static org.mockito.Mockito.*;
+import discodeit.hrbank.demo.domain.department.exception.DepartmentExceptionHandler;
+import discodeit.hrbank.demo.domain.department.service.DepartmentService;
+
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentDeleteControllerTest {

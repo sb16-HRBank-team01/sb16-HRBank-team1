@@ -1,17 +1,12 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-import jakarta.persistence.EntityManager;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.*;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,14 +17,23 @@ import java.time.format.DateTimeFormatter;
 import java.util.Iterator;
 import java.util.stream.Stream;
 
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class BackupCsvManager {
-    private final EmployeeRepository employeeRepository;
-    private final EntityManager em;
     private static final DateTimeFormatter FILE_TIMESTAMP_FORMATTER =
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").withZone(ZoneId.of("Asia/Seoul"));
+    private final EmployeeRepository employeeRepository;
+    private final EntityManager em;
 
     @Transactional(readOnly = true)
     public Path createCsvFile(BackupResponseDto historyDto) {

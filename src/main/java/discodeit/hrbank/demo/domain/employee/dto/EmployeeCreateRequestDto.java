@@ -1,10 +1,10 @@
 package discodeit.hrbank.demo.domain.employee.dto;
 
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-import java.time.LocalDate;
 
 public record EmployeeCreateRequestDto(
         @NotBlank(message = "Name is required.")
@@ -24,4 +24,5 @@ public record EmployeeCreateRequestDto(
         LocalDate hireDate,
 
         String memo
-) {}
+) {
+}

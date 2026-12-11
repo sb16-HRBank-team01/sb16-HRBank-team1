@@ -1,9 +1,5 @@
 package discodeit.hrbank.demo.domain.department.service;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,8 +11,17 @@ import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentDeleteServiceTest {

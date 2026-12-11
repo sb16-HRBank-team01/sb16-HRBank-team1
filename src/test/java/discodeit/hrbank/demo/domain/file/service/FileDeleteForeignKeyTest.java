@@ -1,8 +1,5 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,7 +18,12 @@ import java.util.Comparator;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.*;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-delete-fk-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -58,6 +60,33 @@ class FileDeleteForeignKeyTest {
         );
     }
 
+    private static Path createTempDirectory() {
+        try {
+            return Files.createTempDirectory(
+                    "file-delete-fk-test-"
+            );
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "Failed to create test directory.",
+                    e
+            );
+        }
+    }
+
+    @AfterAll
+    static void cleanUp() throws IOException {
+        try (Stream<Path> paths =
+                     Files.walk(STORAGE_DIRECTORY)) {
+
+            for (Path path : paths
+                    .sorted(Comparator.reverseOrder())
+                    .toList()) {
+
+                Files.deleteIfExists(path);
+            }
+        }
+    }
+
     @Test
     @DisplayName("직원이 참조 중인 프로필 이미지는 삭제할 수 없다")
     void deleteEmployeeProfileImage() throws IOException {
@@ -80,37 +109,37 @@ class FileDeleteForeignKeyTest {
         String employeeNumber = "EMP-" + uniqueValue;
 
         jdbcTemplate.update("""
-                INSERT INTO departments (
-                    name,
-                    established_date
-                )
-                VALUES (?, CURRENT_DATE)
-                """,
+                        INSERT INTO departments (
+                            name,
+                            established_date
+                        )
+                        VALUES (?, CURRENT_DATE)
+                        """,
                 departmentName
         );
 
         Long departmentId = jdbcTemplate.queryForObject("""
-                SELECT id
-                FROM departments
-                WHERE name = ?
-                """,
+                        SELECT id
+                        FROM departments
+                        WHERE name = ?
+                        """,
                 Long.class,
                 departmentName
         );
 
         jdbcTemplate.update("""
-                INSERT INTO employees (
-                    employee_number,
-                    name,
-                    email,
-                    department_id,
-                    position,
-                    hire_date,
-                    status,
-                    profile_image_id
-                )
-                VALUES (?, ?, ?, ?, ?, CURRENT_DATE, ?, ?)
-                """,
+                        INSERT INTO employees (
+                            employee_number,
+                            name,
+                            email,
+                            department_id,
+                            position,
+                            hire_date,
+                            status,
+                            profile_image_id
+                        )
+                        VALUES (?, ?, ?, ?, ?, CURRENT_DATE, ?, ?)
+                        """,
                 employeeNumber,
                 "Test Employee",
                 uniqueValue + "@example.com",
@@ -152,21 +181,21 @@ class FileDeleteForeignKeyTest {
         String storagePath = getStoragePath(fileId);
 
         jdbcTemplate.update("""
-                INSERT INTO backup_histories (
-                    worker,
-                    started_at,
-                    ended_at,
-                    status,
-                    file_id
-                )
-                VALUES (
-                    ?,
-                    CURRENT_TIMESTAMP,
-                    CURRENT_TIMESTAMP,
-                    ?,
-                    ?
-                )
-                """,
+                        INSERT INTO backup_histories (
+                            worker,
+                            started_at,
+                            ended_at,
+                            status,
+                            file_id
+                        )
+                        VALUES (
+                            ?,
+                            CURRENT_TIMESTAMP,
+                            CURRENT_TIMESTAMP,
+                            ?,
+                            ?
+                        )
+                        """,
                 "Test Worker",
                 "COMPLETED",
                 fileId
@@ -216,32 +245,5 @@ class FileDeleteForeignKeyTest {
         ).isEqualTo(originalData);
 
         assertThat(trashFile).doesNotExist();
-    }
-
-    private static Path createTempDirectory() {
-        try {
-            return Files.createTempDirectory(
-                    "file-delete-fk-test-"
-            );
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Failed to create test directory.",
-                    e
-            );
-        }
-    }
-
-    @AfterAll
-    static void cleanUp() throws IOException {
-        try (Stream<Path> paths =
-                     Files.walk(STORAGE_DIRECTORY)) {
-
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
-
-                Files.deleteIfExists(path);
-            }
-        }
     }
 }

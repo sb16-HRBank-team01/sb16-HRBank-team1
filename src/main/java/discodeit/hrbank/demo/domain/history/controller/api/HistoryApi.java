@@ -1,9 +1,12 @@
 package discodeit.hrbank.demo.domain.history.controller.api;
 
+import org.springframework.http.ResponseEntity;
+
+import java.time.Instant;
+
 import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
-
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -12,10 +15,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import org.springframework.http.ResponseEntity;
-
-import java.time.Instant;
 
 @Tag(
         name = "직원 정보 수정 이력 관리",

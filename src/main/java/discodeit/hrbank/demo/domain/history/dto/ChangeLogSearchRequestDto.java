@@ -1,10 +1,11 @@
 package discodeit.hrbank.demo.domain.history.dto;
 
-import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+
+import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 
 public record ChangeLogSearchRequestDto(
         String employeeNumber,
@@ -21,24 +22,12 @@ public record ChangeLogSearchRequestDto(
 ) {
     private static final int MAX_PAGE_SIZE = 100;
 
-    public enum SortField {
-        AT,
-        IP_ADDRESS;
-
-        public static SortField fromFieldName(String fieldName) {
-            return switch (fieldName) {
-                case "at" -> AT;
-                case "ipAddress" -> IP_ADDRESS;
-                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다: " + fieldName);
-            };
-        }
-    }
-
     public ChangeLogSearchRequestDto {
         validatePageSize(size);
         validateAtRange(atFrom, atTo);
         validatePagination(idAfter, cursor, sortField);
     }
+
     public static ChangeLogSearchRequestDto fromSearchParameters(
             String employeeNumber,
             String type,
@@ -70,6 +59,7 @@ public record ChangeLogSearchRequestDto(
                 Sort.Direction.fromString(sortDirection)
         );
     }
+
     private static ChangeType parseChangeType(String type) {
         try {
             return ChangeType.valueOf(type.trim().toUpperCase());
@@ -116,5 +106,18 @@ public record ChangeLogSearchRequestDto(
 
     public boolean isAscending() {
         return sortDirection.isAscending();
+    }
+
+    public enum SortField {
+        AT,
+        IP_ADDRESS;
+
+        public static SortField fromFieldName(String fieldName) {
+            return switch (fieldName) {
+                case "at" -> AT;
+                case "ipAddress" -> IP_ADDRESS;
+                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다: " + fieldName);
+            };
+        }
     }
 }
