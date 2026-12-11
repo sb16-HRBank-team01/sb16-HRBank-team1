@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
+import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -60,7 +62,9 @@ public class EmployeeController {
             EmployeeCreateRequestDto employeeCreateRequestDto,
 
             @RequestPart(value = "profileImage", required = false)
-            MultipartFile profileImage
+            MultipartFile profileImage,
+
+            HttpServletRequest request
     ) {
         FileSaveRequestDto profileImageRequest =
                 toFileSaveRequest(profileImage);
@@ -68,7 +72,8 @@ public class EmployeeController {
         EmployeeResponseDto employee =
                 employeeService.create(
                         employeeCreateRequestDto,
-                        profileImageRequest
+                        profileImageRequest,
+                        ClientIpExtractor.extract(request)
                 );
 
         return ResponseEntity
@@ -126,7 +131,7 @@ public class EmployeeController {
                         id,
                         employeeUpdateRequestDto,
                         profileImageRequest,
-                        request.getRemoteAddr()
+                        ClientIpExtractor.extract(request)
                 );
 
         return ResponseEntity.ok(employee);
@@ -149,7 +154,7 @@ public class EmployeeController {
         employeeService.delete(
                 id,
                 memo,
-                request.getRemoteAddr()
+                ClientIpExtractor.extract(request)
         );
 
         return ResponseEntity.noContent().build();
