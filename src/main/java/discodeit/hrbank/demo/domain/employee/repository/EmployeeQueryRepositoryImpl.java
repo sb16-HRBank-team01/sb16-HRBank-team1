@@ -93,7 +93,7 @@ public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
             String pattern = createContainsPattern(request.departmentName());
 
             conditions.add(
-                    builder.like(employee.get("departmentName").get("name"), pattern, '\\')
+                    builder.like(employee.get("department").get("name"), pattern, '\\')
             );
         }
 
@@ -105,26 +105,20 @@ public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
         }
 
         if (request.hireDateFrom() != null) {
-            LocalDate pattern = LocalDate.parse(createContainsPattern(request.hireDateFrom().toString()));
-
             conditions.add(
-                    builder.greaterThanOrEqualTo(employee.<LocalDate>get("hireDateFrom"), pattern)
+                    builder.greaterThanOrEqualTo(employee.<LocalDate>get("hireDate"), request.hireDateFrom())
             );
         }
 
         if (request.hireDateTo() != null) {
-            LocalDate pattern = LocalDate.parse(createContainsPattern(request.hireDateTo().toString()));
-
             conditions.add(
-                    builder.lessThanOrEqualTo(employee.<LocalDate>get("hireDateTo"), pattern)
+                    builder.lessThanOrEqualTo(employee.<LocalDate>get("hireDate"), request.hireDateTo())
             );
         }
 
         if (request.status() != null) {
-            EmployeeStatus pattern = EmployeeStatus.valueOf(createContainsPattern(request.status().toString()));
-
             conditions.add(
-                    builder.equal(employee.get("status"), pattern)
+                    builder.equal(employee.get("status"), request.status())
             );
         }
 

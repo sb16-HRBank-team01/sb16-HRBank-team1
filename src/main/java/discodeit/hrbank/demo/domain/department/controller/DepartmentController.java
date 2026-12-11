@@ -5,7 +5,7 @@ import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
 import discodeit.hrbank.demo.domain.department.service.DepartmentService;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

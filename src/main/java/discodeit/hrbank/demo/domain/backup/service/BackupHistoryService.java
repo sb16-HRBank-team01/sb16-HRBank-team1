@@ -83,8 +83,7 @@ public class BackupHistoryService {
 
         // 다음 페이지 확인용으로 추가 조회한 데이터는 응답에서 제외한다.
         List<BackupHistory> pageContent = backupHistories.subList(
-                0,
-                Math.min(backupHistories.size(), request.size())
+                0, Math.min(backupHistories.size(), request.size())
         );
 
         List<BackupResponseDto> content = pageContent.stream()
