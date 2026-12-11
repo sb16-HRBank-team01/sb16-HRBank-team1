@@ -6,6 +6,8 @@ import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,9 +41,7 @@ public class DashboardService {
                 : LocalDate.now(SEOUL);
 
         if (fromDate != null && fromDate.isAfter(resolvedToDate)) {
-            throw new IllegalArgumentException(
-                    "시작일은 종료일보다 늦을 수 없습니다."
-            );
+            throw new BusinessLogicException(ExceptionCode.INVALID_DATE_RANGE);
         }
 
         return employeeRepository.countEmployees(
@@ -58,9 +58,7 @@ public class DashboardService {
                 switch (groupBy) {
                     case "department" -> employeeRepository.countByDepartment(status);
                     case "position" -> employeeRepository.countByPosition(status);
-                    default -> throw new IllegalArgumentException(
-                            "지원하지 않는 그룹화 기준입니다."
-                    );
+                    default -> throw new BusinessLogicException(ExceptionCode.INVALID_GROUP_BY);
                 };
 
         long totalCount = distributions.stream()
@@ -102,9 +100,7 @@ public class DashboardService {
                 : now;
 
         if (resolvedFromDate.isAfter(resolvedToDate)) {
-            throw new IllegalArgumentException(
-                    "시작 일시는 종료 일시보다 늦을 수 없습니다."
-            );
+            throw new BusinessLogicException(ExceptionCode.INVALID_DATE_TIME_RANGE);
         }
 
         return employeeChangeHistoryRepository.countByCreatedAtBetween(
