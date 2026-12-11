@@ -81,6 +81,22 @@ public class BackupHistoryService {
         );
     }
 
+    @Transactional
+    public BackupResponseDto updateToFailedWithoutFile(Long backupHistoryId) {
+        BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
+                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
+
+        if (history.getStatus() == BackupHistoryStatus.IN_PROGRESS) {
+            history.update(
+                    BackupHistoryStatus.FAILED,
+                    Instant.now(),
+                    null
+            );
+        }
+
+        return backupHistoryMapper.toBackupDto(history);
+    }
+
     private BackupResponseDto updateWithFile(
             Long backupHistoryId,
             Path filePath,
