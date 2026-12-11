@@ -11,18 +11,17 @@ import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.NoSuchElementException;
 import java.util.List;
 
 @Service
@@ -37,7 +36,7 @@ public class BackupHistoryService {
     public BackupResponseDto createBackupHistory(String worker) {
         // 이미 진행중인 백업이 있으면 예외 발생
         if (this.backupHistoryRepository.existsByStatus(BackupHistoryStatus.IN_PROGRESS)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 진행 중인 데이터 백업 작업이 존재합니다.");
+            throw new BusinessLogicException(ExceptionCode.BACKUP_ALREADY_RUNNING);
         }
 
         Instant lastCompletedAt =
@@ -66,7 +65,7 @@ public class BackupHistoryService {
     @Transactional
     public BackupResponseDto updateToCompleted(Long backupHistoryId, Path csvFilePath) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
-                .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
+                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
 
         BinaryContent binaryContent = null;
         try {
@@ -76,7 +75,7 @@ public class BackupHistoryService {
                     Files.size(csvFilePath),
                     csvFilePath.toString());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
         }
         binaryContentRepository.save(binaryContent);
         return this.backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.COMPLETED, Instant.now(), binaryContent));
@@ -85,7 +84,7 @@ public class BackupHistoryService {
     @Transactional
     public void updateToFailed(Long backupHistoryId, Path logFilePath) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
-                .orElseThrow(() -> new NoSuchElementException("데이터 백업 이력이 존재하지 않습니다."));
+                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
 
         BinaryContent binaryContent = null;
         try {
@@ -95,7 +94,7 @@ public class BackupHistoryService {
                     Files.size(logFilePath),
                     logFilePath.toString());
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
         }
 
         binaryContentRepository.save(binaryContent);

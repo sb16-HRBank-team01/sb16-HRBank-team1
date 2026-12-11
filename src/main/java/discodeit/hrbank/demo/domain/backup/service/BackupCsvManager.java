@@ -3,6 +3,8 @@ package discodeit.hrbank.demo.domain.backup.service;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,15 +64,15 @@ public class BackupCsvManager {
             }
             return tempFile;
 
-        } catch (Exception e) {
+        } catch (IOException e) {
             if (tempFile != null) {
                 try {
                     Files.deleteIfExists(tempFile);
                 } catch (IOException ioException) {
-                    throw new UncheckedIOException(ioException);
+                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
                 }
             }
-            throw new RuntimeException(e);
+            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_CREATE_FAILED);
         }
     }
 
@@ -90,15 +92,15 @@ public class BackupCsvManager {
             Files.writeString(tempFile, logContent, StandardCharsets.UTF_8);
 
             return tempFile;
-        } catch (Exception e) {
+        } catch (IOException e) {
             if (tempFile != null) {
                 try {
                     Files.deleteIfExists(tempFile);
                 } catch (IOException ioException) {
-                    log.error("임시 에러 로그 파일 삭제 실패: {}", tempFile, ioException);
+                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
                 }
             }
-            throw new RuntimeException("에러 로그 파일 생성 실패", e);
+            throw new BusinessLogicException(ExceptionCode.BACKUP_ERROR_LOG_CREATE_FAILED);
         }
     }
 

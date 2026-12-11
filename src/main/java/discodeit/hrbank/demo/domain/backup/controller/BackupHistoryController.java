@@ -6,6 +6,8 @@ import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
 import discodeit.hrbank.demo.domain.backup.service.BackupService;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,7 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 
@@ -85,11 +86,7 @@ public class BackupHistoryController {
                     sortDirection
             );
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    e.getMessage(),
-                    e
-            );
+            throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }
 
         return ResponseEntity.ok(
@@ -109,11 +106,7 @@ public class BackupHistoryController {
                     ? BackupHistoryStatus.COMPLETED
                     : BackupHistoryStatus.valueOf(status);
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "유효하지 않은 백업 상태입니다.",
-                    e
-            );
+            throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }
 
         BackupResponseDto latestBackup =

@@ -2,6 +2,8 @@ package discodeit.hrbank.demo.domain.backup.service;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -35,13 +37,12 @@ public class BackupService {
             filePath = this.backupCsvManager.createCsvFile(historyDto);
             return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
-        } catch (Exception e) {
-            // 커스템 예외로 변경 예정
+        } catch (RuntimeException e) {
             if (filePath != null) {
                 try {
                     Files.deleteIfExists(filePath);
                 } catch (IOException ex) {
-                    throw new RuntimeException(ex);
+                    throw new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
                 }
             }
 
