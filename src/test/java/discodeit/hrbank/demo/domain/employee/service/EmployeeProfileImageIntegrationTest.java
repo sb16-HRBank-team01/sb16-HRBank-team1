@@ -140,7 +140,8 @@ public class EmployeeProfileImageIntegrationTest {
         EmployeeResponseDto response =
                 employeeService.create(
                         employeeRequest,
-                        imageRequest
+                        imageRequest,
+                        "127.0.0.1"
                 );
 
         // Then
@@ -203,7 +204,8 @@ public class EmployeeProfileImageIntegrationTest {
         EmployeeResponseDto response =
                 employeeService.create(
                         employeeRequest,
-                        null
+                        null,
+                        "127.0.0.1"
                 );
 
         // Then
@@ -552,7 +554,7 @@ public class EmployeeProfileImageIntegrationTest {
         byte[] otherData = Files.readAllBytes(otherFile);
         Department department = createDepartment();
         EmployeeResponseDto employee = employeeService.create(
-                createEmployeeRequest(department.getId()), null);
+                createEmployeeRequest(department.getId()), null,"127.0.0.1");
         long beforeFileCount = binaryContentRepository.count();
         assertThat(employee.profileImageId()).isNull();
 
@@ -580,7 +582,7 @@ public class EmployeeProfileImageIntegrationTest {
         // When
         Path path = new TransactionTemplate(transactionManager).execute(status -> {
             EmployeeResponseDto employee = employeeService.create(
-                    createEmployeeRequest(department.getId()), image);
+                    createEmployeeRequest(department.getId()), image,"127.0.0.1");
             BinaryContent file = binaryContentRepository
                     .findById(employee.profileImageId()).orElseThrow();
             Path savedPath = STORAGE_PATH.resolve(file.getStoragePath());
@@ -729,7 +731,8 @@ public class EmployeeProfileImageIntegrationTest {
 
         return employeeService.create(
                 employeeRequest,
-                imageRequest
+                imageRequest,
+                "127.0.0.1"
         );
     }
 
