@@ -1,10 +1,14 @@
 package discodeit.hrbank.demo.domain.history.controller;
 
 import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.history.controller.api.HistoryApi;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
 import discodeit.hrbank.demo.domain.history.service.HistoryService;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,13 +18,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/change-logs")
-public class HistoryController {
+public class HistoryController implements HistoryApi {
 
     private final HistoryService historyService;
 
+    @Override
     @GetMapping
     public ResponseEntity<CursorPageResponseDto<ChangeLogResponseDto>> getAllChangeLogs(
             @RequestParam(name = "employeeNumber", required = false) String employeeNumber,
@@ -36,6 +42,7 @@ public class HistoryController {
             @RequestParam(name = "sortDirection", defaultValue = "desc") String sortDirection
     ) {
         ChangeLogSearchRequestDto request;
+
         try {
             request = ChangeLogSearchRequestDto.fromSearchParameters(
                     employeeNumber, type, memo, ipAddress,
@@ -43,22 +50,26 @@ public class HistoryController {
                     size, sortField, sortDirection
             );
         } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, e.getMessage(), e);
         }
 
-        return ResponseEntity.ok(historyService.findAllChangeLogs(request));
+        return ResponseEntity.ok(
+                historyService.findAllChangeLogs(request));
     }
 
+    @Override
     @GetMapping("/count")
     public ResponseEntity<Long> getChangeLogsCount(
-            @RequestParam(name = "fromDate", required = false) Instant fromDate,
-            @RequestParam(name = "toDate", required = false) Instant toDate
+            @RequestParam(name = "fromDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant fromDate,
+
+            @RequestParam(name = "toDate", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+            Instant toDate
     ) {
-        try {
-            return ResponseEntity.ok(historyService.countChangeLogs(fromDate, toDate));
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
-        }
+        return ResponseEntity.ok(
+                historyService.countChangeLogs(fromDate, toDate));
     }
 }
-
