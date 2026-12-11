@@ -76,13 +76,32 @@ public class BackupService {
             );
 
         } catch (RuntimeException e) {
-            e.addSuppressed(cause);
+            if (e != cause) {
+                e.addSuppressed(cause);
+            }
 
             log.error(
                     "Failed to save backup error log. historyId={}",
                     historyDto.id(),
                     e
             );
+
+            try {
+                backupHistoryService.updateToFailedWithoutFile(
+                        historyDto.id()
+                );
+
+            } catch (RuntimeException statusException) {
+                if (statusException != e) {
+                    e.addSuppressed(statusException);
+                }
+
+                log.error(
+                        "Failed to update backup status. historyId={}",
+                        historyDto.id(),
+                        statusException
+                );
+            }
 
             throw e;
 
