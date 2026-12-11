@@ -1,5 +1,22 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
+import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
+import discodeit.hrbank.demo.domain.backup.repository.BackupHistoryRepository;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,39 +27,28 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-import discodeit.hrbank.demo.domain.backup.mapper.BackupHistoryMapper;
-import discodeit.hrbank.demo.domain.backup.repository.BackupHistoryRepository;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-import lombok.RequiredArgsConstructor;
-
 @Service
 @RequiredArgsConstructor
 public class BackupHistoryService {
+
     private final BackupHistoryRepository backupHistoryRepository;
     private final EmployeeChangeHistoryRepository changeHistoryRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final BackupHistoryMapper backupHistoryMapper;
+    private final FileService fileService;
 
     @Transactional
     public BackupResponseDto createBackupHistory(String worker) {
-        // 이미 진행중인 백업이 있으면 예외 발생
         if (backupHistoryRepository.existsByStatus(BackupHistoryStatus.IN_PROGRESS)) {
             throw new BusinessLogicException(ExceptionCode.BACKUP_ALREADY_RUNNING);
         }
 
-        Instant lastCompletedAt = backupHistoryRepository.findTopByStatusOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED).map(BackupHistory::getEndedAt)
+        Instant lastCompletedAt = backupHistoryRepository.findTopByStatusOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED)
+                .map(BackupHistory::getEndedAt)
                 .orElse(null);
-        Instant empLatestUpdatedAt = changeHistoryRepository.findTopByOrderByCreatedAtDesc().map(EmployeeChangeHistory::getCreatedAt)
+
+        Instant empLatestUpdatedAt = changeHistoryRepository.findTopByOrderByCreatedAtDesc()
+                .map(EmployeeChangeHistory::getCreatedAt)
                 .orElse(null);
 
         if (lastCompletedAt == null || (empLatestUpdatedAt != null && lastCompletedAt.isBefore(empLatestUpdatedAt))) {
@@ -57,33 +63,61 @@ public class BackupHistoryService {
 
     @Transactional
     public BackupResponseDto updateToCompleted(Long backupHistoryId, Path csvFilePath) {
-        BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
-                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
-
-        BinaryContent binaryContent = null;
-        try {
-            binaryContent = new BinaryContent(csvFilePath.getFileName().toString(), "text/csv", Files.size(csvFilePath), csvFilePath.toString());
-        } catch (IOException e) {
-            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
-        }
-        binaryContentRepository.save(binaryContent);
-        return backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.COMPLETED, Instant.now(), binaryContent));
+        return updateWithFile(
+                backupHistoryId,
+                csvFilePath,
+                "text/csv",
+                BackupHistoryStatus.COMPLETED
+        );
     }
 
     @Transactional
     public BackupResponseDto updateToFailed(Long backupHistoryId, Path logFilePath) {
+        return updateWithFile(
+                backupHistoryId,
+                logFilePath,
+                "text/plain",
+                BackupHistoryStatus.FAILED
+        );
+    }
+
+    private BackupResponseDto updateWithFile(
+            Long backupHistoryId,
+            Path filePath,
+            String fileType,
+            BackupHistoryStatus status
+    ) {
         BackupHistory history = backupHistoryRepository.findById(backupHistoryId)
                 .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
 
-        BinaryContent binaryContent = null;
+        BinaryContent binaryContent = saveBackupFile(filePath, fileType);
+
+        return backupHistoryMapper.toBackupDto(
+                history.update(status, Instant.now(), binaryContent)
+        );
+    }
+
+    private BinaryContent saveBackupFile(Path filePath, String fileType) {
+        byte[] data;
+
         try {
-            binaryContent = new BinaryContent(logFilePath.getFileName().toString(), "text/plain", Files.size(logFilePath), logFilePath.toString());
+            data = Files.readAllBytes(filePath);
         } catch (IOException e) {
-            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
+            BusinessLogicException exception =
+                    new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
+            exception.addSuppressed(e);
+            throw exception;
         }
 
-        binaryContentRepository.save(binaryContent);
-        return backupHistoryMapper.toBackupDto(history.update(BackupHistoryStatus.FAILED, Instant.now(), binaryContent));
+        FileSaveResponseDto savedFile = fileService.save(
+                new FileSaveRequestDto(
+                        filePath.getFileName().toString(),
+                        fileType,
+                        data
+                )
+        );
+
+        return binaryContentRepository.getReferenceById(savedFile.id());
     }
 
     @Transactional(readOnly = true)
@@ -91,7 +125,6 @@ public class BackupHistoryService {
         List<BackupHistory> backupHistories = backupHistoryRepository.findBySearchCondition(request);
         boolean hasNext = backupHistories.size() > request.size();
 
-        // 다음 페이지 확인용으로 추가 조회한 데이터는 응답에서 제외한다.
         List<BackupHistory> pageContent = backupHistories.subList(0, Math.min(backupHistories.size(), request.size()));
         List<BackupResponseDto> content = pageContent.stream().map(backupHistoryMapper::toBackupDto).toList();
         BackupHistory lastBackupHistory = hasNext ? pageContent.get(pageContent.size() - 1) : null;
@@ -106,10 +139,8 @@ public class BackupHistoryService {
     private String createNextCursor(BackupHistory backupHistory, BackupHistorySearchRequestDto.SortField sortField) {
         return switch (sortField) {
             case STARTED_AT -> backupHistory.getStartedAt().toString();
-
             case ENDED_AT ->
                     backupHistory.getEndedAt() == null ? BackupHistorySearchRequestDto.NULL_CURSOR : backupHistory.getEndedAt().toString();
-
             case STATUS -> backupHistory.getStatus().name();
         };
     }
