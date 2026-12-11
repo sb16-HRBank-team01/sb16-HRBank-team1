@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.backup.dto;
 
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+
 import java.time.Instant;
 
 public record BackupResponseDto(
@@ -7,7 +9,7 @@ public record BackupResponseDto(
         String worker,
         Instant startedAt,
         Instant endedAt,
-        String status,
+        BackupHistoryStatus status,
         Long fileId
 ) {
 }
