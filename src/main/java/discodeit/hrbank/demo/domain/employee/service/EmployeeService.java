@@ -12,6 +12,7 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +29,7 @@ public class EmployeeService {
     private final EmployeeMapper employeeMapper;
     private final FileService fileService;
     private final BinaryContentRepository binaryContentRepository;
+    private final HistoryService historyService;
 
     public EmployeeResponseDto create(
             EmployeeCreateRequestDto employeeCreateRequestDto,
@@ -90,6 +92,39 @@ public class EmployeeService {
         replaceProfileImage(employee, profileImageRequest);
 
         return employeeMapper.toDto(employee);
+    }
+
+    public void delete(
+            Long employeeId,
+            String memo,
+            String ipAddress
+    ) {
+        Employee employee = employeeRepository
+                .findById(employeeId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("Employee not found")
+                );
+
+        BinaryContent profileImage =
+                employee.getProfileImage();
+
+        Long profileImageId =
+                profileImage == null
+                        ? null
+                        : profileImage.getId();
+
+        historyService.recordDeleted(
+                employee,
+                memo,
+                ipAddress
+        );
+
+        employeeRepository.delete(employee);
+        employeeRepository.flush();
+
+        if (profileImageId != null) {
+            fileService.delete(profileImageId);
+        }
     }
 
     private void replaceProfileImage(
