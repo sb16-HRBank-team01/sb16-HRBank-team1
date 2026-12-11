@@ -12,6 +12,7 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -62,6 +64,9 @@ public class EmployeeProfileImageIntegrationTest {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private EmployeeChangeHistoryRepository historyRepository;
 
     @DynamicPropertySource
     static void registerProperties(
@@ -560,6 +565,128 @@ public class EmployeeProfileImageIntegrationTest {
         assertThat(binaryContentRepository.existsById(otherImageId)).isTrue();
         assertThat(binaryContentRepository.count()).isEqualTo(beforeFileCount);
         assertThat(Files.readAllBytes(otherFile)).isEqualTo(otherData);
+    }
+
+    @Test
+    @DisplayName("직원 등록 롤백 시 직원과 신규 파일을 제거한다")
+    void rollbackEmployeeCreation() {
+        // Given
+        Department department = createDepartment();
+        long employeeCount = employeeRepository.count();
+        long fileCount = binaryContentRepository.count();
+        FileSaveRequestDto image = new FileSaveRequestDto(
+                "rollback.png", "image/png", new byte[]{1, 2, 3});
+
+        // When
+        Path path = new TransactionTemplate(transactionManager).execute(status -> {
+            EmployeeResponseDto employee = employeeService.create(
+                    createEmployeeRequest(department.getId()), image);
+            BinaryContent file = binaryContentRepository
+                    .findById(employee.profileImageId()).orElseThrow();
+            Path savedPath = STORAGE_PATH.resolve(file.getStoragePath());
+            assertThat(savedPath).exists();
+            assertThat(employeeRepository.existsById(employee.id())).isTrue();
+            status.setRollbackOnly();
+            return savedPath;
+        });
+
+        // Then
+        assertThat(employeeRepository.count()).isEqualTo(employeeCount);
+        assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
+        assertThat(path).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("이미지 교체 롤백 시 기존 이미지를 복구한다")
+    void rollbackProfileImageReplacement() throws IOException {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long oldId = employee.profileImageId();
+        BinaryContent oldImage = binaryContentRepository.findById(oldId).orElseThrow();
+        Path oldPath = STORAGE_PATH.resolve(oldImage.getStoragePath());
+        Path trashPath = STORAGE_PATH.resolve(".trash").resolve(oldImage.getStoragePath());
+        byte[] oldData = Files.readAllBytes(oldPath);
+        long fileCount = binaryContentRepository.count();
+
+        // When
+        Path newPath = new TransactionTemplate(transactionManager).execute(status -> {
+            EmployeeResponseDto updated = employeeService.update(employee.id(),
+                    createImageUpdateRequest(), new FileSaveRequestDto(
+                            "rollback-new.png", "image/png", new byte[]{5, 6, 7}),
+                    "127.0.0.1");
+            assertThat(updated.profileImageId()).isNotEqualTo(oldId);
+            BinaryContent newImage = binaryContentRepository
+                    .findById(updated.profileImageId()).orElseThrow();
+            Path path = STORAGE_PATH.resolve(newImage.getStoragePath());
+            assertThat(path).exists();
+            assertThat(oldPath).doesNotExist();
+            assertThat(trashPath).exists();
+            status.setRollbackOnly();
+            return path;
+        });
+
+        // Then
+        assertThat(employeeService.findById(employee.id()).profileImageId()).isEqualTo(oldId);
+        assertThat(binaryContentRepository.existsById(oldId)).isTrue();
+        assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
+        assertThat(newPath).doesNotExist();
+        assertThat(trashPath).doesNotExist();
+        assertThat(Files.readAllBytes(oldPath)).isEqualTo(oldData);
+    }
+
+    @Test
+    @DisplayName("직원 삭제 롤백 시 직원과 이미지를 복구한다")
+    void rollbackEmployeeDeletion() throws IOException {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long imageId = employee.profileImageId();
+        BinaryContent image = binaryContentRepository.findById(imageId).orElseThrow();
+        Path path = STORAGE_PATH.resolve(image.getStoragePath());
+        Path trashPath = STORAGE_PATH.resolve(".trash").resolve(image.getStoragePath());
+        byte[] data = Files.readAllBytes(path);
+        long employeeCount = employeeRepository.count();
+        long fileCount = binaryContentRepository.count();
+
+        // When
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            employeeService.delete(employee.id(), "삭제 롤백", "127.0.0.1");
+            assertThat(employeeRepository.existsById(employee.id())).isFalse();
+            assertThat(binaryContentRepository.existsById(imageId)).isFalse();
+            assertThat(path).doesNotExist();
+            assertThat(trashPath).exists();
+            status.setRollbackOnly();
+        });
+
+        // Then
+        assertThat(employeeRepository.count()).isEqualTo(employeeCount);
+        assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
+        assertThat(employeeService.findById(employee.id()).profileImageId()).isEqualTo(imageId);
+        assertThat(binaryContentRepository.existsById(imageId)).isTrue();
+        assertThat(trashPath).doesNotExist();
+        assertThat(Files.readAllBytes(path)).isEqualTo(data);
+    }
+
+    @Test
+    @DisplayName("직원 수정 롤백 시 변경 이력도 제거한다")
+    void rollbackEmployeeChangeHistory() {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        long historyCount = historyRepository.count();
+        EmployeeUpdateRequestDto request = new EmployeeUpdateRequestDto(
+                "롤백할 이름", null, null, null, null, null, "변경 이력 롤백");
+
+        // When
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            EmployeeResponseDto updated = employeeService.update(
+                    employee.id(), request, null, "127.0.0.1");
+            assertThat(updated.name()).isEqualTo("롤백할 이름");
+            assertThat(historyRepository.count()).isEqualTo(historyCount + 1);
+            status.setRollbackOnly();
+        });
+
+        // Then
+        assertThat(historyRepository.count()).isEqualTo(historyCount);
+        assertThat(employeeService.findById(employee.id()).name()).isEqualTo(employee.name());
     }
 
     private Department createDepartment() {
