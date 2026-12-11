@@ -2,10 +2,11 @@ package discodeit.hrbank.demo.domain.department.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
 import java.util.Map;
+
+import io.swagger.v3.oas.annotations.media.Schema;
 
 public record DepartmentUpdateRequestDto(
         String name,

@@ -23,7 +23,7 @@ spring:
       continue-on-error: false
       data-locations: classpath:data.sql
       encoding: UTF-8
-      
+
 scheduler:
   backup:
     rate: 10000

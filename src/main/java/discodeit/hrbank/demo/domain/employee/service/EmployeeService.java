@@ -1,5 +1,10 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.NoSuchElementException;
+
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
@@ -17,10 +22,6 @@ import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
 import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
 import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +38,8 @@ public class EmployeeService {
 
     public EmployeeResponseDto create(
             EmployeeCreateRequestDto employeeCreateRequestDto,
-            FileSaveRequestDto profileImageRequest
+            FileSaveRequestDto profileImageRequest,
+            String ipAddress
     ) {
         Department department = departmentRepository
                 .findById(employeeCreateRequestDto.departmentId())
@@ -68,7 +70,12 @@ public class EmployeeService {
 
         Employee savedEmployee =
                 employeeRepository.saveAndFlush(employee);
-
+        //직원 등록 변경이력 기록
+        historyService.recordCreated(
+                savedEmployee,
+                employeeCreateRequestDto.memo(),
+                ipAddress
+        );
         return employeeMapper.toDto(savedEmployee);
     }
 

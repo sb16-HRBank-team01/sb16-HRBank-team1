@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,24 +12,30 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FileDownloadServiceTest {
 
-    @Mock
-    private BinaryContentRepository binaryContentRepository;
-
-    @Mock
-    private FileStorage fileStorage;
-
-    @InjectMocks
-    private FileService fileService;
-
     private final Long fileId = 1L;
     private final byte[] data = {1, 2, 3, 4, 5};
-
+    @Mock
+    private BinaryContentRepository binaryContentRepository;
+    @Mock
+    private FileStorage fileStorage;
+    @InjectMocks
+    private FileService fileService;
     private String storagePath;
     private BinaryContent binaryContent;
 
@@ -67,7 +68,7 @@ class FileDownloadServiceTest {
         assertThat(result.id()).isEqualTo(fileId);
         assertThat(result.fileName()).isEqualTo("test.txt");
         assertThat(result.fileType()).isEqualTo("text/plain");
-        assertThat(result.size()).isEqualTo((long) data.length);
+        assertThat(result.size()).isEqualTo(data.length);
         assertThat(result.data()).containsExactly(data);
 
         verify(binaryContentRepository).findById(fileId);

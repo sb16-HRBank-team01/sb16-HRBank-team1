@@ -1,5 +1,9 @@
 package discodeit.hrbank.demo.domain.backup.repository;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
@@ -12,10 +16,6 @@ import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import lombok.RequiredArgsConstructor;
-
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 
 @RequiredArgsConstructor
 public class BackupHistoryQueryRepositoryImpl implements BackupHistoryQueryRepository {
@@ -64,11 +64,11 @@ public class BackupHistoryQueryRepositoryImpl implements BackupHistoryQueryRepos
         }
 
         if (request.startedAtFrom() != null) {
-            conditions.add(builder.greaterThanOrEqualTo(history.<Instant>get("startedAt"), request.startedAtFrom()));
+            conditions.add(builder.greaterThanOrEqualTo(history.get("startedAt"), request.startedAtFrom()));
         }
 
         if (request.startedAtTo() != null) {
-            conditions.add(builder.lessThanOrEqualTo(history.<Instant>get("startedAt"), request.startedAtTo()));
+            conditions.add(builder.lessThanOrEqualTo(history.get("startedAt"), request.startedAtTo()));
         }
 
         return conditions;
@@ -110,12 +110,12 @@ public class BackupHistoryQueryRepositoryImpl implements BackupHistoryQueryRepos
     }
 
     private Predicate createCursorCondition(CriteriaBuilder builder, Root<BackupHistory> history, BackupHistorySearchRequestDto request) {
-        Predicate idCondition = createAfterCondition(builder, history.<Long>get("id"), request.idAfter(), request.isAscending());
+        Predicate idCondition = createAfterCondition(builder, history.get("id"), request.idAfter(), request.isAscending());
 
         return switch (request.sortField()) {
             case STARTED_AT -> createCursorConditionWithId(
                     builder,
-                    history.<Instant>get("startedAt"),
+                    history.get("startedAt"),
                     Instant.parse(request.cursor()),
                     idCondition,
                     request.isAscending()
@@ -168,7 +168,7 @@ public class BackupHistoryQueryRepositoryImpl implements BackupHistoryQueryRepos
     }
 
     private Expression<Integer> createStatusSortExpression(CriteriaBuilder builder, Root<BackupHistory> history) {
-        CriteriaBuilder.SimpleCase<BackupHistoryStatus, Integer> statusOrder = builder.selectCase(history.<BackupHistoryStatus>get("status"));
+        CriteriaBuilder.SimpleCase<BackupHistoryStatus, Integer> statusOrder = builder.selectCase(history.get("status"));
 
         for (BackupHistoryStatus status : BackupHistoryStatus.values()) {
             statusOrder.when(status, getStatusSortRank(status));

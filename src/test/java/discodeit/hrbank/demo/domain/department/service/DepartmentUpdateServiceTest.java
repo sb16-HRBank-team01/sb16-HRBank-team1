@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.department.service;
 
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,27 +11,31 @@ import java.time.LocalDate;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentUpdateServiceTest {
 
-    @Mock
-    private DepartmentRepository departmentRepository;
-
-    @Mock
-    private DepartmentMapper departmentMapper;
-
-    @InjectMocks
-    private DepartmentService departmentService;
-
-    private Department department;
-
     private final Long departmentId = 1L;
-
     private final LocalDate establishedDate =
             LocalDate.of(2026, 12, 9);
+    @Mock
+    private DepartmentRepository departmentRepository;
+    @Mock
+    private DepartmentMapper departmentMapper;
+    @InjectMocks
+    private DepartmentService departmentService;
+    private Department department;
 
     @BeforeEach
     void setUp() {

@@ -1,19 +1,24 @@
 package discodeit.hrbank.demo.domain.history.repository;
 
-import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
-import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.*;
-import lombok.RequiredArgsConstructor;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-@RequiredArgsConstructor
-public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeHistoryQueryRepository{
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
+import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import lombok.RequiredArgsConstructor;
 
-    private EntityManager entityManager;
+@RequiredArgsConstructor
+public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeHistoryQueryRepository {
+
+    private final EntityManager entityManager;
 
     @Override
     public List<EmployeeChangeHistory> findBySearchCondition(ChangeLogSearchRequestDto request) {
@@ -88,14 +93,14 @@ public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeH
 
         if (request.atFrom() != null) {
             conditions.add(builder.greaterThanOrEqualTo(
-                    history.<Instant>get("createdAt"),
+                    history.get("createdAt"),
                     request.atFrom()
             ));
         }
 
         if (request.atTo() != null) {
             conditions.add(builder.lessThanOrEqualTo(
-                    history.<Instant>get("createdAt"),
+                    history.get("createdAt"),
                     request.atTo()
             ));
         }
@@ -137,7 +142,7 @@ public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeH
     ) {
         Predicate idCondition = createAfterCondition(
                 builder,
-                history.<Long>get("id"),
+                history.get("id"),
                 request.idAfter(),
                 request.isAscending()
         );
@@ -145,14 +150,14 @@ public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeH
         return switch (request.sortField()) {
             case AT -> createCursorConditionWithId(
                     builder,
-                    history.<Instant>get("createdAt"),
+                    history.get("createdAt"),
                     Instant.parse(request.cursor()),
                     idCondition,
                     request.isAscending()
             );
             case IP_ADDRESS -> createCursorConditionWithId(
                     builder,
-                    history.<String>get("ipAddress"),
+                    history.get("ipAddress"),
                     request.cursor(),
                     idCondition,
                     request.isAscending()
