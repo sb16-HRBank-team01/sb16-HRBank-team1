@@ -20,6 +20,7 @@ public class ClientIpExtractor {
             return ip.split(",")[0].trim();
         }
 
-        return request.getRemoteAddr();
+        String remoteAddr = request.getRemoteAddr();
+        return (remoteAddr != null && !remoteAddr.isBlank()) ? remoteAddr : UNKNOWN;
     }
 }

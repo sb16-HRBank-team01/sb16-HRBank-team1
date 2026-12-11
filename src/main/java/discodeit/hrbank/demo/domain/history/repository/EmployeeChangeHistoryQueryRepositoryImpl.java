@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EmployeeChangeHistoryQueryRepositoryImpl implements EmployeeChangeHistoryQueryRepository {
 
-    private EntityManager entityManager;
+    private final EntityManager entityManager;
 
     @Override
     public List<EmployeeChangeHistory> findBySearchCondition(ChangeLogSearchRequestDto request) {
