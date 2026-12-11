@@ -64,6 +64,10 @@ public class Employee {
         this.profileImage = profileImage;
     }
 
+    public void updateProfileImage(BinaryContent profileImage) {
+        this.profileImage = profileImage;
+    }
+
     private static String generateEmployeeNumber() {
         String random = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
