@@ -21,10 +21,7 @@ public class DepartmentController implements DepartmentApi {
     public ResponseEntity<DepartmentResponseDto> create(
             @RequestBody DepartmentCreateRequestDto request
     ) {
-        DepartmentResponseDto response =
-                departmentService.create(request);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(departmentService.create(request));
     }
 
     @PatchMapping("/{id}")
@@ -32,53 +29,29 @@ public class DepartmentController implements DepartmentApi {
             @PathVariable("id") Long id,
             @RequestBody DepartmentUpdateRequestDto request
     ) {
-        DepartmentResponseDto response =
-                departmentService.update(id, request);
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(departmentService.update(id, request));
     }
 
     @Override
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(
-            @PathVariable("id") Long id
-    ) {
+    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
         departmentService.delete(id);
-
         return ResponseEntity.noContent().build();
     }
 
     @Override
     @GetMapping
     public ResponseEntity<CursorPageResponseDto<DepartmentResponseDto>> findAll(
-            @RequestParam(name = "nameOrDescription", required = false)
-            String nameOrDescription,
-
-            @RequestParam(name = "sortField", required = false)
-            String sortField,
-
-            @RequestParam(name = "sortDirection", required = false)
-            String sortDirection,
-
-            @RequestParam(name = "cursor", required = false)
-            String cursor,
-
-            @RequestParam(name = "idAfter", required = false)
-            Long idAfter,
-
-            @RequestParam(name = "size", required = false)
-            Integer size
+            @RequestParam(name = "nameOrDescription", required = false) String nameOrDescription,
+            @RequestParam(name = "sortField", required = false) String sortField,
+            @RequestParam(name = "sortDirection", required = false) String sortDirection,
+            @RequestParam(name = "cursor", required = false) String cursor,
+            @RequestParam(name = "idAfter", required = false) Long idAfter,
+            @RequestParam(name = "size", required = false) Integer size
     ) {
-        CursorPageResponseDto<DepartmentResponseDto> response =
-                departmentService.findAll(
-                        nameOrDescription,
-                        sortField,
-                        sortDirection,
-                        cursor,
-                        idAfter,
-                        size
-                );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(departmentService.findAll(
+                nameOrDescription, sortField, sortDirection,
+                cursor, idAfter, size
+        ));
     }
 }
