@@ -17,7 +17,8 @@ import java.util.List;
         name = "employee_change_histories",
         indexes = {
                 @Index(name = "idx_history_created_at", columnList = "created_at"),
-                @Index(name = "idx_history_employee_number", columnList = "employee_number")
+                @Index(name = "idx_history_employee_number", columnList = "employee_number"),
+                @Index(name = "idx_history_type_created_at", columnList = "type, created_at")
         })//조회를 위한 인덱스
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
