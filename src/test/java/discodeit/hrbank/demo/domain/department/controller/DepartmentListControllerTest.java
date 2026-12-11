@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.exception.DepartmentExceptionHandler;
-import discodeit.hrbank.demo.domain.department.service.DepartmentService;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,10 +12,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.LocalDate;
 import java.util.List;
 
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.exception.DepartmentExceptionHandler;
+import discodeit.hrbank.demo.domain.department.service.DepartmentService;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentListControllerTest {

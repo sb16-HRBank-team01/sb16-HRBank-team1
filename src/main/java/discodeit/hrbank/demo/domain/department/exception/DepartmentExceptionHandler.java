@@ -1,6 +1,5 @@
 package discodeit.hrbank.demo.domain.department.exception;
 
-import discodeit.hrbank.demo.domain.department.controller.DepartmentController;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,6 +8,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.Map;
 import java.util.NoSuchElementException;
+
+import discodeit.hrbank.demo.domain.department.controller.DepartmentController;
 
 @RestControllerAdvice(assignableTypes = DepartmentController.class)
 public class DepartmentExceptionHandler {

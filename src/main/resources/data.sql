@@ -13,12 +13,18 @@ VALUES ('인사팀', '채용, 평가, 보상 및 조직문화 관리', '2018-03-
 -- 2. 파일 (files) - 7건
 -- ==========================================
 INSERT INTO files (file_name, file_type, size, storage_path, created_at)
-VALUES ('profile_emp001.png', 'image/png', 102400, '/storage/profiles/profile_emp001.png', CURRENT_TIMESTAMP),
-       ('profile_emp002.jpg', 'image/jpeg', 204800, '/storage/profiles/profile_emp002.jpg', CURRENT_TIMESTAMP),
-       ('profile_emp003.png', 'image/png', 153600, '/storage/profiles/profile_emp003.png', CURRENT_TIMESTAMP),
-       ('profile_emp004.jpg', 'image/jpeg', 184320, '/storage/profiles/profile_emp004.jpg', CURRENT_TIMESTAMP),
-       ('profile_emp005.png', 'image/png', 98304, '/storage/profiles/profile_emp005.png', CURRENT_TIMESTAMP),
-       ('employee_backup_20261207.csv', 'text/csv', 524288, '/storage/backups/employee_backup_20261207.csv',
+VALUES ('profile_emp001.png', 'image/png', 102400, '/storage/profiles/profile_emp001.png',
+        CURRENT_TIMESTAMP),
+       ('profile_emp002.jpg', 'image/jpeg', 204800, '/storage/profiles/profile_emp002.jpg',
+        CURRENT_TIMESTAMP),
+       ('profile_emp003.png', 'image/png', 153600, '/storage/profiles/profile_emp003.png',
+        CURRENT_TIMESTAMP),
+       ('profile_emp004.jpg', 'image/jpeg', 184320, '/storage/profiles/profile_emp004.jpg',
+        CURRENT_TIMESTAMP),
+       ('profile_emp005.png', 'image/png', 98304, '/storage/profiles/profile_emp005.png',
+        CURRENT_TIMESTAMP),
+       ('employee_backup_20261207.csv', 'text/csv', 524288,
+        '/storage/backups/employee_backup_20261207.csv',
         '2026-12-07 10:00:00+09:00'),
        ('backup_error_20261208.log', 'text/plain', 12288, '/storage/logs/backup_error_20261208.log',
         '2026-12-08 10:00:00+09:00');
@@ -27,9 +33,11 @@ VALUES ('profile_emp001.png', 'image/png', 102400, '/storage/profiles/profile_em
 -- ==========================================
 -- 3. 직원 (employees) - 7건
 -- ==========================================
-INSERT INTO employees (employee_number, name, email, department_id, position, hire_date, status, created_at, updated_at,
+INSERT INTO employees (employee_number, name, email, department_id, position, hire_date, status,
+                       created_at, updated_at,
                        profile_image_id)
-VALUES ('EMP-2020-001', '김민준', 'minjun.kim@hrbank.com', 1, '팀장', '2020-03-02', 'ACTIVE', '2026-11-29 09:00:00+09:00',
+VALUES ('EMP-2020-001', '김민준', 'minjun.kim@hrbank.com', 1, '팀장', '2020-03-02', 'ACTIVE',
+        '2026-11-29 09:00:00+09:00',
         '2026-12-08 14:00:00+09:00', 1),
        ('EMP-2021-002', '이서연', 'seoyeon.lee@hrbank.com', 2, '시니어 개발자', '2021-04-12', 'ACTIVE',
         '2026-11-30 09:00:00+09:00', '2026-12-09 11:00:00+09:00', 2),
@@ -59,13 +67,19 @@ VALUES ('system', '2026-12-05 02:00:00+09:00', '2026-12-05 02:00:15+09:00', 'COM
 -- ==========================================
 -- 5. 직원 변경 이력 (employee_change_histories) - 5건
 -- ==========================================
-INSERT INTO employee_change_histories (type, ip_address, created_at, employee_id, employee_number, employee_name,
+INSERT INTO employee_change_histories (type, ip_address, created_at, employee_id, employee_number,
+                                       employee_name,
                                        profile_image_id, memo)
-VALUES ('CREATED', '192.168.0.10', '2026-11-29 09:00:00+09:00', 1, 'EMP-2020-001', '김민준', 1, '신규 입사자 등록'),
-       ('CREATED', '192.168.0.10', '2026-11-30 09:00:00+09:00', 2, 'EMP-2021-002', '이서연', 2, '백엔드 경력직 입사'),
-       ('UPDATED', '192.168.0.12', '2026-12-04 16:00:00+09:00', 4, 'EMP-2022-004', '최지우', 4, '육아휴직 상태로 변경'),
-       ('UPDATED', '192.168.0.12', '2026-12-07 18:00:00+09:00', 7, 'EMP-2023-007', '조현우', NULL, '개인 사유 퇴사 처리'),
-       ('UPDATED', '192.168.0.15', '2026-12-09 11:00:00+09:00', 2, 'EMP-2021-002', '이서연', 2, '직급 승진 반영');
+VALUES ('CREATED', '192.168.0.10', '2026-11-29 09:00:00+09:00', 1, 'EMP-2020-001', '김민준', 1,
+        '신규 입사자 등록'),
+       ('CREATED', '192.168.0.10', '2026-11-30 09:00:00+09:00', 2, 'EMP-2021-002', '이서연', 2,
+        '백엔드 경력직 입사'),
+       ('UPDATED', '192.168.0.12', '2026-12-04 16:00:00+09:00', 4, 'EMP-2022-004', '최지우', 4,
+        '육아휴직 상태로 변경'),
+       ('UPDATED', '192.168.0.12', '2026-12-07 18:00:00+09:00', 7, 'EMP-2023-007', '조현우', NULL,
+        '개인 사유 퇴사 처리'),
+       ('UPDATED', '192.168.0.15', '2026-12-09 11:00:00+09:00', 2, 'EMP-2021-002', '이서연', 2,
+        '직급 승진 반영');
 
 
 -- ==========================================
@@ -83,7 +97,8 @@ VALUES (1, 'status', NULL, 'ACTIVE'),
 -- ==========================================
 -- 7. 대시보드 통계 (dashboard_statistics) - 5건
 -- ==========================================
-INSERT INTO dashboard_statistics (total_employees, active_employees, resigned_employees, total_departments,
+INSERT INTO dashboard_statistics (total_employees, active_employees, resigned_employees,
+                                  total_departments,
                                   statistics_date, created_at, updated_at)
 VALUES (5, 5, 0, 5, '2026-12-05', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
        (6, 5, 0, 5, '2026-12-06', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),

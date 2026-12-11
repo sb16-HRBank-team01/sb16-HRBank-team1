@@ -1,12 +1,5 @@
 package discodeit.hrbank.demo.domain.dashboard.controller;
 
-import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
-import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
-import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,6 +8,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 import java.util.List;
+
+import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
+import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor

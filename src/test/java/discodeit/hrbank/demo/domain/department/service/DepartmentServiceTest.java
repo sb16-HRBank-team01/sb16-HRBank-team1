@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.department.service;
 
-import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -13,24 +8,31 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 
-import static org.assertj.core.api.Assertions.*;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class DepartmentServiceTest {
 
-    @Mock
-    private DepartmentRepository departmentRepository;
-
-    @Mock
-    private DepartmentMapper departmentMapper;
-
-    @InjectMocks
-    private DepartmentService departmentService;
-
     private final LocalDate establishedDate =
             LocalDate.of(2026, 12, 9);
+    @Mock
+    private DepartmentRepository departmentRepository;
+    @Mock
+    private DepartmentMapper departmentMapper;
+    @InjectMocks
+    private DepartmentService departmentService;
 
     @Test
     void createDepartment() {
