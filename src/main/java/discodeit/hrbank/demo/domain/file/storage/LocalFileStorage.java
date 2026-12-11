@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.StandardOpenOption;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Component
@@ -64,6 +65,25 @@ public class LocalFileStorage implements FileStorage {
         } catch (IOException | SecurityException e) {
             throw new FileStorageException(
                     "파일 저장에 실패했습니다.", e
+            );
+        }
+    }
+
+    @Override
+    public byte[] read(String storagePath) {
+        Path targetPath = resolvePath(storagePath);
+
+        try {
+            return Files.readAllBytes(targetPath);
+
+        } catch (NoSuchFileException e) {
+            throw new NoSuchElementException(
+                    "Stored file not found.", e
+            );
+
+        } catch (IOException | SecurityException e) {
+            throw new FileStorageException(
+                    "Failed to read file.", e
             );
         }
     }
