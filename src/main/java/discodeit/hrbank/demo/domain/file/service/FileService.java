@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
@@ -54,6 +55,34 @@ public class FileService {
                 savedContent.getFileType(),
                 savedContent.getSize(),
                 savedContent.getCreatedAt()
+        );
+    }
+  
+    @Transactional(readOnly = true)
+    public FileDownloadResponseDto download(Long fileId) {
+
+        if (fileId == null || fileId <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid file ID."
+            );
+        }
+
+        BinaryContent binaryContent =
+                binaryContentRepository.findById(fileId)
+                        .orElseThrow(() -> new NoSuchElementException(
+                                "File not found: " + fileId
+                        ));
+
+        byte[] data = fileStorage.read(
+                binaryContent.getStoragePath()
+        );
+
+        return new FileDownloadResponseDto(
+                binaryContent.getId(),
+                binaryContent.getFileName(),
+                binaryContent.getFileType(),
+                (long) data.length,
+                data
         );
     }
 
@@ -144,7 +173,7 @@ public class FileService {
                 }
         );
     }
-
+  
     private void validateTransaction() {
         if (!TransactionSynchronizationManager.isActualTransactionActive()
                 || !TransactionSynchronizationManager.isSynchronizationActive()
