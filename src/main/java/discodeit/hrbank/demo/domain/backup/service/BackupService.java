@@ -2,8 +2,8 @@ package discodeit.hrbank.demo.domain.backup.service;
 
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,45 +26,42 @@ public class BackupService {
         return runBackup(remoteAddr);
     }
 
-    public BackupResponseDto runBatchBackup() {
-        return runBackup("system");
+    //    @Scheduled(fixedRateString = "${scheduler.backup.rate:PT1H}")
+    public void runBatchBackup() {
+        runBackup("system");
     }
 
     public BackupResponseDto runBackup(String worker) {
-        BackupResponseDto historyDto =
-                this.backupHistoryService.createBackupHistory(worker);
-
-        if (BackupHistoryStatus.SKIPPED.getLabel().equals(historyDto.status())) {
+        BackupResponseDto historyDto = this.backupHistoryService.createBackupHistory(worker);
+        if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
         }
 
-        Path csvFilePath = null;
-
+        Path filePath = null;
         try {
-            csvFilePath = this.backupCsvManager.exportCsv(historyDto);
+            filePath = this.backupCsvManager.createCsvFile(historyDto);
+            return this.backupHistoryService.updateToCompleted(historyDto.id(), filePath);
 
-            return completeBackup(historyDto.id(), csvFilePath);
+        } catch (RuntimeException e) {
+            BusinessLogicException deleteException = null;
 
-        } catch (Exception e) {
-            if (csvFilePath != null) {
+            if (filePath != null) {
                 try {
-                    Files.deleteIfExists(csvFilePath);
-                } catch (IOException | SecurityException ex) {
-                    e.addSuppressed(ex);
+                    Files.deleteIfExists(filePath);
+                } catch (IOException ioException) {
+                    deleteException = new BusinessLogicException(ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED);
+                    deleteException.addSuppressed(ioException);
                 }
             }
 
-            csvFilePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
+            filePath = this.backupCsvManager.createErrorLogFile(historyDto, e);
+            BackupResponseDto failedDto = this.backupHistoryService.updateToFailed(historyDto.id(), filePath);
 
-            // 임시 로그 파일 ID
-            Long errorLogFileId = 1L;
+            if (deleteException != null) {
+                throw deleteException;
+            }
 
-            this.backupHistoryService.updateToFailed(
-                    historyDto.id(),
-                    errorLogFileId
-            );
-
-            throw e;
+            return failedDto;
         }
     }
 
