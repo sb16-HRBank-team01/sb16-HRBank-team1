@@ -1,5 +1,14 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,15 +20,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
-import jakarta.validation.Validation;
-import jakarta.validation.ValidatorFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -192,7 +192,15 @@ class FileServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(invalidRequest)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.INVALID_FILE_NAME);
+                    assertThat(exception.getDetails())
+                            .isNull();
+                }
+        ).hasMessage("Invalid file name.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -214,7 +222,15 @@ class FileServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(invalidRequest)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails())
+                            .isNotBlank();
+                }
+        ).hasMessage("Invalid file save request.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -236,7 +252,15 @@ class FileServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(invalidRequest)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails())
+                            .isNotBlank();
+                }
+        ).hasMessage("Invalid file save request.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -258,7 +282,15 @@ class FileServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(invalidRequest)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails())
+                            .isNotBlank();
+                }
+        ).hasMessage("Invalid file save request.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -271,14 +303,18 @@ class FileServiceTest {
     void fileStorageFailure() {
         // Given
         when(fileStorage.save(request.data()))
-                .thenThrow(new FileStorageException(
-                        "파일 저장에 실패했습니다."
+                .thenThrow(new BusinessLogicException(
+                        ExceptionCode.FILE_SAVE_FAILED
                 ));
 
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(request)
-        ).isInstanceOf(FileStorageException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.FILE_SAVE_FAILED)
+        ).hasMessage("파일 저장에 실패했습니다.");
 
         verifyNoInteractions(binaryContentRepository);
     }
@@ -293,7 +329,11 @@ class FileServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.save(request)
-        ).isInstanceOf(IllegalStateException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
+        ).hasMessage("File operation requires a writable transaction.");
 
         verifyNoInteractions(
                 fileStorage,
