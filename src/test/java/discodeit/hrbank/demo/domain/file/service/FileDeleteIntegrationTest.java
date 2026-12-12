@@ -133,7 +133,7 @@ class FileDeleteIntegrationTest {
                     assertThat(exception.getDetails())
                             .isEqualTo("fileId: " + fileId);
                 }
-        ).hasMessage("File not found.");
+        ).hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -161,7 +161,7 @@ class FileDeleteIntegrationTest {
                     assertThat(exception.getDetails())
                             .isEqualTo("fileId: " + fileId);
                 }
-        ).hasMessage("File not found.");
+        ).hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -276,7 +276,7 @@ class FileDeleteIntegrationTest {
                                 assertThat(exception.getDetails())
                                         .isNull();
                             }
-                    ).hasMessage("Failed to move file to trash.")
+                    ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
                     .hasCauseInstanceOf(IOException.class);
 
             assertThat(
