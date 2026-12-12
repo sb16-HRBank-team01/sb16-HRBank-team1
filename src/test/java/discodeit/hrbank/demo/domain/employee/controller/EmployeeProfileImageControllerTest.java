@@ -181,6 +181,135 @@ class EmployeeProfileImageControllerTest {
         verifyNoInteractions(employeeService);
     }
 
+    @Test
+    @DisplayName("직원 등록 시 이름이 비어 있으면 HTTP 400을 반환한다")
+    void createEmployeeWithBlankName() throws Exception {
+        // Given
+        String employeeJson = """
+                {
+                    "name": "",
+                    "email": "test94@example.com",
+                    "departmentId": 1,
+                    "position": "사원",
+                    "hireDate": "2026-01-01"
+                }
+                """;
+
+        // When & Then
+        mockMvc.perform(
+                        multipart("/api/employees")
+                                .file(createEmployeePart(employeeJson))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details")
+                        .value("name: Name is required."));
+
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    @DisplayName("직원 등록 시 이메일 형식이 잘못되면 HTTP 400을 반환한다")
+    void createEmployeeWithInvalidEmail() throws Exception {
+        // Given
+        String employeeJson = """
+                {
+                    "name": "테스트직원",
+                    "email": "invalid-email",
+                    "departmentId": 1,
+                    "position": "사원",
+                    "hireDate": "2026-01-01"
+                }
+                """;
+
+        // When & Then
+        mockMvc.perform(
+                        multipart("/api/employees")
+                                .file(createEmployeePart(employeeJson))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details")
+                        .value("email: Invalid email format."));
+
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    @DisplayName("직원 수정 시 이름이 비어 있으면 HTTP 400을 반환한다")
+    void updateEmployeeWithBlankName() throws Exception {
+        // Given
+        String employeeJson = """
+                {
+                    "name": ""
+                }
+                """;
+
+        // When & Then
+        mockMvc.perform(
+                        multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L)
+                                .file(createEmployeePart(employeeJson))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details")
+                        .value("name: Name must not be blank."));
+
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    @DisplayName("직원 수정 시 부서 ID가 양수가 아니면 HTTP 400을 반환한다")
+    void updateEmployeeWithInvalidDepartmentId() throws Exception {
+        // Given
+        String employeeJson = """
+                {
+                    "departmentId": 0
+                }
+                """;
+
+        // When & Then
+        mockMvc.perform(
+                        multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L)
+                                .file(createEmployeePart(employeeJson))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message")
+                        .value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details")
+                        .value("departmentId: Department ID must be positive."));
+
+        verifyNoInteractions(employeeService);
+    }
+
+    private MockMultipartFile createEmployeePart(String employeeJson) {
+        return new MockMultipartFile(
+                "employee",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                employeeJson.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
     private MockMultipartFile createUnreadableProfileImage() {
         return new MockMultipartFile(
                 "profileImage",
