@@ -1,7 +1,20 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
+import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Encoding;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,20 +30,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Encoding;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
@@ -174,8 +173,8 @@ public class EmployeeController {
                     profileImage.getBytes()
             );
         } catch (IOException e) {
-            throw new FileStorageException(
-                    "Failed to read profile image.",
+            throw new BusinessLogicException(
+                    ExceptionCode.PROFILE_IMAGE_READ_FAILED,
                     e
             );
         }
