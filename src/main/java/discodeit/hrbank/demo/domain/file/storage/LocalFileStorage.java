@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.file.storage;
 
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -9,10 +11,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.NoSuchElementException;
 import java.util.UUID;
-
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
 
 @Component
 public class LocalFileStorage implements FileStorage {
@@ -33,8 +32,8 @@ public class LocalFileStorage implements FileStorage {
     @Override
     public String save(byte[] data) {
         if (data == null) {
-            throw new IllegalArgumentException(
-                    "파일 데이터는 필수입니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_DATA_REQUIRED
             );
         }
 
@@ -64,8 +63,8 @@ public class LocalFileStorage implements FileStorage {
             return storagePath;
 
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "파일 저장에 실패했습니다.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_SAVE_FAILED, e
             );
         }
     }
@@ -78,13 +77,13 @@ public class LocalFileStorage implements FileStorage {
             return Files.readAllBytes(targetPath);
 
         } catch (NoSuchFileException e) {
-            throw new NoSuchElementException(
-                    "Stored file not found.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.STORED_FILE_NOT_FOUND, e
             );
 
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "Failed to read file.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_READ_FAILED, e
             );
         }
     }
@@ -96,8 +95,8 @@ public class LocalFileStorage implements FileStorage {
         try {
             Files.deleteIfExists(targetPath);
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "파일 삭제에 실패했습니다.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_DELETE_FAILED, e
             );
         }
     }
@@ -112,8 +111,8 @@ public class LocalFileStorage implements FileStorage {
 
             if (Files.notExists(source, LinkOption.NOFOLLOW_LINKS)) {
                 if (!Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
-                    throw new FileStorageException(
-                            "A pending deletion already exists."
+                    throw new BusinessLogicException(
+                            ExceptionCode.FILE_PENDING_DELETION_EXISTS
                     );
                 }
 
@@ -121,8 +120,8 @@ public class LocalFileStorage implements FileStorage {
             }
 
             if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
-                throw new FileStorageException(
-                        "Invalid stored file."
+                throw new BusinessLogicException(
+                        ExceptionCode.INVALID_STORED_FILE
                 );
             }
 
@@ -131,8 +130,8 @@ public class LocalFileStorage implements FileStorage {
             return true;
 
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "Failed to move file to trash.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_TRASH_MOVE_FAILED, e
             );
         }
     }
@@ -146,12 +145,12 @@ public class LocalFileStorage implements FileStorage {
             Files.move(source, target);
 
         } catch (NoSuchFileException e) {
-            throw new FileStorageException(
-                    "File to restore was not found.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_RESTORE_NOT_FOUND, e
             );
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "Failed to restore file from trash.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_RESTORE_FAILED, e
             );
         }
     }
@@ -164,8 +163,8 @@ public class LocalFileStorage implements FileStorage {
             Files.deleteIfExists(target);
 
         } catch (IOException | SecurityException e) {
-            throw new FileStorageException(
-                    "Failed to delete file from trash.", e
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_TRASH_DELETE_FAILED, e
             );
         }
     }
@@ -179,8 +178,8 @@ public class LocalFileStorage implements FileStorage {
 
         if (!targetPath.startsWith(trashPath)
                 || Files.isSymbolicLink(trashPath)) {
-            throw new IllegalArgumentException(
-                    "Invalid trash storage path."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_TRASH_STORAGE_PATH
             );
         }
 
@@ -192,8 +191,8 @@ public class LocalFileStorage implements FileStorage {
                 !storagePath.matches(
                         "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
                 )) {
-            throw new IllegalArgumentException(
-                    "유효하지 않은 파일 저장 경로입니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_STORAGE_PATH
             );
         }
 
@@ -202,8 +201,8 @@ public class LocalFileStorage implements FileStorage {
                 .normalize();
 
         if (!targetPath.startsWith(rootPath)) {
-            throw new IllegalArgumentException(
-                    "허용되지 않는 파일 저장 경로입니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.FORBIDDEN_FILE_STORAGE_PATH
             );
         }
 
