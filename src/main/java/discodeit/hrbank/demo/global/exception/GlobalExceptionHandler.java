@@ -5,11 +5,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -52,6 +54,23 @@ public class GlobalExceptionHandler {
             HttpMessageNotReadableException e
     ) {
         return build(ExceptionCode.INVALID_REQUEST_BODY, null);
+    }
+
+    // 400: 요청 DTO 유효성 검사 실패
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(
+            MethodArgumentNotValidException e
+    ) {
+        String details = e.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + ": "
+                        + error.getDefaultMessage())
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+
+        return build(ExceptionCode.INVALID_REQUEST, details);
     }
 
     // 400: 데이터베이스 제약 조건 위반
