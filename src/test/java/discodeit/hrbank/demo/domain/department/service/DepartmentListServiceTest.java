@@ -1,5 +1,12 @@
 package discodeit.hrbank.demo.domain.department.service;
 
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -10,12 +17,6 @@ import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDate;
 import java.util.List;
-
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -420,121 +421,151 @@ class DepartmentListServiceTest {
 
     @Test
     void rejectInvalidSortField() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "email", "ASC", null, null, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_SORT_FIELD,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectInvalidSortDirection() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "name", "INVALID", null, null, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_SORT_DIRECTION,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectPageSizeOverMaximum() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, null, null, null, null, 101
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_PAGE_SIZE,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectZeroPageSize() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, null, null, null, null, 0
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_PAGE_SIZE,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectNegativePageSize() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, null, null, null, null, -1
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_PAGE_SIZE,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectCursorWithoutIdAfter() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "name", "ASC", "개발팀", null, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_CURSOR_PAIR,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectIdAfterWithoutCursor() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "name", "ASC", null, 1L, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_CURSOR_PAIR,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectBlankCursor() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "name", "ASC", " ", 1L, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_EMPTY_CURSOR,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectInvalidIdAfter() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "name", "ASC", "개발팀", -1L, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_ID_AFTER,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
 
     @Test
     void rejectInvalidDateCursor() {
-        assertThrows(
-                IllegalArgumentException.class,
+        BusinessLogicException exception = assertThrows(
+                BusinessLogicException.class,
                 () -> departmentService.findAll(
                         null, "establishedDate", "ASC",
                         "잘못된날짜", 1L, 10
                 )
         );
+
+        assertEquals(ExceptionCode.DEPARTMENT_INVALID_DATE_CURSOR,
+                exception.getExceptionCode());
 
         verifyNoInteractions(departmentRepository);
     }
