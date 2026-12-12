@@ -1,16 +1,19 @@
 package discodeit.hrbank.demo.domain.employee.repository;
 
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistory;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
-import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.*;
-import lombok.RequiredArgsConstructor;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import lombok.RequiredArgsConstructor;
 
 
 @RequiredArgsConstructor
@@ -126,8 +129,8 @@ public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
     }
 
     // 검색어에 포함된 LIKE 특수문자를 실제 문자로 검색하도록 처리한다.
-    private String createContainsPattern(String worker) {
-        return "%" + worker
+    private String createContainsPattern(String keyword) {
+        return "%" + keyword
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_") + "%";
