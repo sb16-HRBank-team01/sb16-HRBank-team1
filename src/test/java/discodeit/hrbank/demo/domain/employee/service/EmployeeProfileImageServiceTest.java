@@ -124,7 +124,7 @@ class EmployeeProfileImageServiceTest {
                     assertThat(exception.getDetails())
                             .isEqualTo("fileId: 999");
                 }
-        ).hasMessage("File not found.");
+        ).hasMessage("파일을 찾을 수 없습니다.");
 
         verify(fileService).save(imageRequest);
         verify(binaryContentRepository).findById(999L);
