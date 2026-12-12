@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.file.controller;
 
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.service.FileService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,9 +15,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.service.FileService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -51,7 +50,7 @@ class FileControllerTest {
         mockDownload("test.txt", "text/plain");
 
         // When & Then
-        mockMvc.perform(get("/api/files/{fileId}", fileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andExpect(content().bytes(data));
 
@@ -66,7 +65,7 @@ class FileControllerTest {
 
         // When
         MvcResult result = mockMvc.perform(
-                        get("/api/files/{fileId}", fileId))
+                        get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -94,7 +93,7 @@ class FileControllerTest {
 
         // When
         MvcResult result = mockMvc.perform(
-                        get("/api/files/{fileId}", fileId))
+                        get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -116,7 +115,7 @@ class FileControllerTest {
         mockDownload("test.png", "image/png");
 
         // When & Then
-        mockMvc.perform(get("/api/files/{fileId}", fileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andExpect(content()
                         .contentType(MediaType.IMAGE_PNG));
@@ -129,7 +128,7 @@ class FileControllerTest {
         mockDownload("test.txt", "text/plain");
 
         // When & Then
-        mockMvc.perform(get("/api/files/{fileId}", fileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andExpect(header().string(
                         HttpHeaders.CONTENT_LENGTH,
@@ -144,7 +143,7 @@ class FileControllerTest {
         mockDownload("test.bin", "invalid-type");
 
         // When & Then
-        mockMvc.perform(get("/api/files/{fileId}", fileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(
                         MediaType.APPLICATION_OCTET_STREAM
@@ -155,7 +154,7 @@ class FileControllerTest {
     @DisplayName("잘못된 파일 ID 형식")
     void downloadInvalidFileIdType() throws Exception {
         // When & Then
-        mockMvc.perform(get("/api/files/{fileId}", "abc"))
+        mockMvc.perform(get("/api/files/{fileId}/download", "abc"))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(fileService);
