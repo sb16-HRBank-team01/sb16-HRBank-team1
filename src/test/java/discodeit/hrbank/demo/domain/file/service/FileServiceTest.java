@@ -200,7 +200,7 @@ class FileServiceTest {
                     assertThat(exception.getDetails())
                             .isNull();
                 }
-        ).hasMessage("Invalid file name.");
+        ).hasMessage("유효하지 않은 파일명입니다.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -230,7 +230,7 @@ class FileServiceTest {
                     assertThat(exception.getDetails())
                             .isNotBlank();
                 }
-        ).hasMessage("Invalid file save request.");
+        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -260,7 +260,7 @@ class FileServiceTest {
                     assertThat(exception.getDetails())
                             .isNotBlank();
                 }
-        ).hasMessage("Invalid file save request.");
+        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -290,7 +290,7 @@ class FileServiceTest {
                     assertThat(exception.getDetails())
                             .isNotBlank();
                 }
-        ).hasMessage("Invalid file save request.");
+        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
         verifyNoInteractions(
                 fileStorage,
@@ -333,7 +333,7 @@ class FileServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
-        ).hasMessage("File operation requires a writable transaction.");
+        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
         verifyNoInteractions(
                 fileStorage,
