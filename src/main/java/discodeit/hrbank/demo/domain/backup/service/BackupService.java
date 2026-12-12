@@ -1,14 +1,15 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -28,8 +29,7 @@ public class BackupService {
     }
 
     public BackupResponseDto runBackup(String worker) {
-        BackupResponseDto historyDto =
-                backupHistoryService.createBackupHistory(worker);
+        BackupResponseDto historyDto = backupHistoryService.createBackupHistory(worker);
 
         if (historyDto.status() == BackupHistoryStatus.SKIPPED) {
             return historyDto;
@@ -38,13 +38,9 @@ public class BackupService {
         Path csvFilePath = null;
 
         try {
-            csvFilePath =
-                    backupCsvManager.createCsvFile(historyDto);
+            csvFilePath = backupCsvManager.createCsvFile(historyDto);
 
-            return backupHistoryService.updateToCompleted(
-                    historyDto.id(),
-                    csvFilePath
-            );
+            return backupHistoryService.updateToCompleted(historyDto.id(), csvFilePath);
 
         } catch (RuntimeException e) {
             deleteTemporaryFile(csvFilePath);
@@ -64,32 +60,19 @@ public class BackupService {
         Path logFilePath = null;
 
         try {
-            logFilePath =
-                    backupCsvManager.createErrorLogFile(
-                            historyDto,
-                            cause
-                    );
+            logFilePath = backupCsvManager.createErrorLogFile(historyDto, cause);
 
-            return backupHistoryService.updateToFailed(
-                    historyDto.id(),
-                    logFilePath
-            );
+            return backupHistoryService.updateToFailed(historyDto.id(), logFilePath);
 
         } catch (RuntimeException e) {
             if (e != cause) {
                 e.addSuppressed(cause);
             }
 
-            log.error(
-                    "Failed to save backup error log. historyId={}",
-                    historyDto.id(),
-                    e
-            );
+            log.error("Failed to save backup error log. historyId={}", historyDto.id(), e);
 
             try {
-                backupHistoryService.updateToFailedWithoutFile(
-                        historyDto.id()
-                );
+                backupHistoryService.updateToFailedWithoutFile(historyDto.id());
 
             } catch (RuntimeException statusException) {
                 if (statusException != e) {
@@ -119,11 +102,7 @@ public class BackupService {
             Files.deleteIfExists(filePath);
 
         } catch (IOException | RuntimeException e) {
-            log.error(
-                    "Failed to delete temporary backup file: {}",
-                    filePath,
-                    e
-            );
+            log.error("Failed to delete temporary backup file: {}", filePath, e);
         }
     }
 }

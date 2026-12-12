@@ -1,5 +1,15 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
@@ -17,15 +27,6 @@ import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepo
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Instant;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -43,21 +44,31 @@ public class BackupHistoryService {
             throw new BusinessLogicException(ExceptionCode.BACKUP_ALREADY_RUNNING);
         }
 
-        Instant lastCompletedAt = backupHistoryRepository.findTopByStatusOrderByEndedAtDesc(BackupHistoryStatus.COMPLETED)
-                .map(BackupHistory::getEndedAt)
-                .orElse(null);
+        Instant lastCompletedAt = backupHistoryRepository.findTopByStatusOrderByEndedAtDesc(
+                BackupHistoryStatus.COMPLETED).map(BackupHistory::getEndedAt).orElse(null);
 
         Instant empLatestUpdatedAt = changeHistoryRepository.findTopByOrderByCreatedAtDesc()
                 .map(EmployeeChangeHistory::getCreatedAt)
                 .orElse(null);
 
-        if (lastCompletedAt == null || (empLatestUpdatedAt != null && lastCompletedAt.isBefore(empLatestUpdatedAt))) {
-            BackupHistory backupHistory = new BackupHistory(worker, Instant.now(), null, BackupHistoryStatus.IN_PROGRESS);
+        if (lastCompletedAt == null ||
+                (empLatestUpdatedAt != null && lastCompletedAt.isBefore(empLatestUpdatedAt))) {
+            BackupHistory backupHistory = new BackupHistory(
+                    worker,
+                    Instant.now(),
+                    null,
+                    BackupHistoryStatus.IN_PROGRESS
+            );
             return backupHistoryMapper.toBackupDto(backupHistoryRepository.save(backupHistory));
         }
 
         Instant currentTime = Instant.now();
-        BackupHistory backupHistory = new BackupHistory(worker, currentTime, currentTime, BackupHistoryStatus.SKIPPED);
+        BackupHistory backupHistory = new BackupHistory(
+                worker,
+                currentTime,
+                currentTime,
+                BackupHistoryStatus.SKIPPED
+        );
         return backupHistoryMapper.toBackupDto(backupHistoryRepository.save(backupHistory));
     }
 
@@ -87,11 +98,7 @@ public class BackupHistoryService {
                 .orElseThrow(() -> new BusinessLogicException(ExceptionCode.BACKUP_HISTORY_NOT_FOUND));
 
         if (history.getStatus() == BackupHistoryStatus.IN_PROGRESS) {
-            history.update(
-                    BackupHistoryStatus.FAILED,
-                    Instant.now(),
-                    null
-            );
+            history.update(BackupHistoryStatus.FAILED, Instant.now(), null);
         }
 
         return backupHistoryMapper.toBackupDto(history);
@@ -108,9 +115,11 @@ public class BackupHistoryService {
 
         BinaryContent binaryContent = saveBackupFile(filePath, fileType);
 
-        return backupHistoryMapper.toBackupDto(
-                history.update(status, Instant.now(), binaryContent)
-        );
+        return backupHistoryMapper.toBackupDto(history.update(
+                status,
+                Instant.now(),
+                binaryContent
+        ));
     }
 
     private BinaryContent saveBackupFile(Path filePath, String fileType) {
@@ -119,19 +128,13 @@ public class BackupHistoryService {
         try {
             data = Files.readAllBytes(filePath);
         } catch (IOException e) {
-            throw new BusinessLogicException(
-                    ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED,
-                    e
-            );
+            throw new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED, e);
         }
 
-        FileSaveResponseDto savedFile = fileService.save(
-                new FileSaveRequestDto(
-                        filePath.getFileName().toString(),
-                        fileType,
-                        data
-                )
-        );
+        FileSaveResponseDto savedFile = fileService.save(new FileSaveRequestDto(
+                filePath.getFileName()
+                        .toString(), fileType, data
+        ));
 
         return binaryContentRepository.getReferenceById(savedFile.id());
     }
@@ -141,22 +144,41 @@ public class BackupHistoryService {
         List<BackupHistory> backupHistories = backupHistoryRepository.findBySearchCondition(request);
         boolean hasNext = backupHistories.size() > request.size();
 
-        List<BackupHistory> pageContent = backupHistories.subList(0, Math.min(backupHistories.size(), request.size()));
-        List<BackupResponseDto> content = pageContent.stream().map(backupHistoryMapper::toBackupDto).toList();
+        List<BackupHistory> pageContent = backupHistories.subList(
+                0,
+                Math.min(backupHistories.size(), request.size())
+        );
+        List<BackupResponseDto> content = pageContent.stream()
+                .map(backupHistoryMapper::toBackupDto)
+                .toList();
         BackupHistory lastBackupHistory = hasNext ? pageContent.get(pageContent.size() - 1) : null;
 
-        String nextCursor = lastBackupHistory == null ? null : createNextCursor(lastBackupHistory, request.sortField());
+        String nextCursor = lastBackupHistory == null ? null : createNextCursor(
+                lastBackupHistory,
+                request.sortField()
+        );
         Long nextIdAfter = lastBackupHistory == null ? null : lastBackupHistory.getId();
         long totalElements = backupHistoryRepository.countBySearchCondition(request);
 
-        return new CursorPageResponseBackupDto(content, nextCursor, nextIdAfter, request.size(), totalElements, hasNext);
+        return new CursorPageResponseBackupDto(
+                content,
+                nextCursor,
+                nextIdAfter,
+                request.size(),
+                totalElements,
+                hasNext
+        );
     }
 
-    private String createNextCursor(BackupHistory backupHistory, BackupHistorySearchRequestDto.SortField sortField) {
+    private String createNextCursor(
+            BackupHistory backupHistory,
+            BackupHistorySearchRequestDto.SortField sortField
+    ) {
         return switch (sortField) {
             case STARTED_AT -> backupHistory.getStartedAt().toString();
-            case ENDED_AT ->
-                    backupHistory.getEndedAt() == null ? BackupHistorySearchRequestDto.NULL_CURSOR : backupHistory.getEndedAt().toString();
+            case ENDED_AT -> backupHistory.getEndedAt() ==
+                    null ? BackupHistorySearchRequestDto.NULL_CURSOR : backupHistory.getEndedAt()
+                    .toString();
             case STATUS -> backupHistory.getStatus().name();
         };
     }
@@ -171,11 +193,14 @@ public class BackupHistoryService {
                 null,
                 null,
                 1,
-                BackupHistorySearchRequestDto.SortField.ENDED_AT, Sort.Direction.DESC);
+                BackupHistorySearchRequestDto.SortField.ENDED_AT,
+                Sort.Direction.DESC
+        );
 
         return backupHistoryRepository.findBySearchCondition(request)
                 .stream()
-                .filter(history -> status != BackupHistoryStatus.COMPLETED || history.getEndedAt() != null)
+                .filter(history -> status != BackupHistoryStatus.COMPLETED ||
+                        history.getEndedAt() != null)
                 .findFirst()
                 .map(backupHistoryMapper::toBackupDto)
                 .orElse(null);
