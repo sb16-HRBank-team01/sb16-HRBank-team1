@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.global.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,8 +11,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.NoSuchElementException;
 
-import lombok.extern.slf4j.Slf4j;
-
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -21,7 +20,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBusinessLogicException(
             BusinessLogicException e
     ) {
-        return build(e.getExceptionCode(), null);
+        ExceptionCode exceptionCode = e.getExceptionCode();
+
+        if (exceptionCode.getStatus().is5xxServerError()) {
+            log.error("서버 내부 오류 발생: {}", exceptionCode.name(), e);
+            return build(exceptionCode, null);
+        }
+
+        return build(exceptionCode, e.getDetails());
     }
 
     // 404: 존재하지 않는 리소스
