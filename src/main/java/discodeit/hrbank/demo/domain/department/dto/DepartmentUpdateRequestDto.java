@@ -58,7 +58,9 @@ public record DepartmentUpdateRequestDto(
 
         if (!(value instanceof String text)) {
             throw new BusinessLogicException(
-                    ExceptionCode.INVALID_REQUEST_BODY
+                    ExceptionCode.INVALID_REQUEST_BODY,
+                    field + "는 문자열이어야 합니다.",
+                    null
             );
         }
 
@@ -74,7 +76,9 @@ public record DepartmentUpdateRequestDto(
             return LocalDate.parse(date);
         } catch (DateTimeParseException e) {
             throw new BusinessLogicException(
-                    ExceptionCode.INVALID_REQUEST_BODY, e
+                    ExceptionCode.INVALID_REQUEST_BODY,
+                    "establishedDate는 yyyy-MM-dd 형식의 유효한 날짜여야 합니다.",
+                    e
             );
         }
     }
