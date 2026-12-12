@@ -1,19 +1,25 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
-import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
 
 @RestController
 @RequiredArgsConstructor
@@ -23,19 +29,19 @@ public class EmployeeController {
     private final EmployeeService employeeService;
 
     @PostMapping
-    public ResponseEntity<EmployeeResponseDto> createEmployee(@RequestBody EmployeeCreateRequestDto employeeCreateRequestDto){
+    public ResponseEntity<EmployeeResponseDto> createEmployee(@RequestBody EmployeeCreateRequestDto employeeCreateRequestDto) {
         EmployeeResponseDto employee = employeeService.create(employeeCreateRequestDto, null);
         return ResponseEntity.ok(employee);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EmployeeResponseDto> findEmployee(@PathVariable Long id){
+    public ResponseEntity<EmployeeResponseDto> findEmployee(@PathVariable Long id) {
         EmployeeResponseDto employee = employeeService.findById(id);
         return ResponseEntity.ok(employee);
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<EmployeeResponseDto> updateEmployee(@PathVariable Long id, @RequestBody EmployeeUpdateRequestDto employeeUpdateRequestDto){
+    public ResponseEntity<EmployeeResponseDto> updateEmployee(@PathVariable Long id, @RequestBody EmployeeUpdateRequestDto employeeUpdateRequestDto) {
         EmployeeResponseDto employee = employeeService.update(id, employeeUpdateRequestDto, null);
         return ResponseEntity.ok(employee);
     }
@@ -54,7 +60,7 @@ public class EmployeeController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String sortField,
             @RequestParam(defaultValue = "asc") String sortDirection
-            ){
+    ) {
 
         EmployeeSearchRequestDto request = EmployeeSearchRequestDto.fromSearchParameters(
                 nameOrEmail,

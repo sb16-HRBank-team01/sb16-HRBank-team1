@@ -1,8 +1,9 @@
 package discodeit.hrbank.demo.domain.department.controller.api;
 
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
+import org.springframework.http.ResponseEntity;
 
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -10,8 +11,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-
-import org.springframework.http.ResponseEntity;
 
 @Tag(name = "부서 관리", description = "부서 관리 API")
 public interface DepartmentApi {

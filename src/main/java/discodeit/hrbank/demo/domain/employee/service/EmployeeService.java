@@ -1,7 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
-import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
-import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
@@ -13,10 +11,9 @@ import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.file.dto.BinaryContentCreateRequsetDto;
-import discodeit.hrbank.demo.domain.file.dto.BinaryContentResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.mapper.BinaryContentMapper;
-import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
