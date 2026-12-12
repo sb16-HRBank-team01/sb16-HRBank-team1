@@ -310,7 +310,7 @@ class LocalFileStorageTest {
                         exception -> assertThat(
                                 exception.getExceptionCode()
                         ).isEqualTo(ExceptionCode.FILE_TRASH_MOVE_FAILED)
-                ).hasMessage("Failed to move file to trash.")
+                ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         assertThat(tempDir.resolve(storagePath))
@@ -335,7 +335,7 @@ class LocalFileStorageTest {
                         exception -> assertThat(
                                 exception.getExceptionCode()
                         ).isEqualTo(ExceptionCode.FILE_RESTORE_NOT_FOUND)
-                ).hasMessage("File to restore was not found.")
+                ).hasMessage("복원할 파일을 찾을 수 없습니다.")
                 .hasCauseInstanceOf(NoSuchFileException.class);
     }
 
@@ -359,7 +359,7 @@ class LocalFileStorageTest {
                         exception -> assertThat(
                                 exception.getExceptionCode()
                         ).isEqualTo(ExceptionCode.FILE_TRASH_DELETE_FAILED)
-                ).hasMessage("Failed to delete file from trash.")
+                ).hasMessage("임시 삭제 파일 제거에 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         assertThat(trashFile.resolve("child.txt")).exists();
