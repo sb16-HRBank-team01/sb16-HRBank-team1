@@ -53,6 +53,22 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotReadable(
             HttpMessageNotReadableException e
     ) {
+        Throwable cause = e.getCause();
+
+        while (cause != null) {
+            if (cause instanceof BusinessLogicException exception
+                    && exception.getExceptionCode()
+                    == ExceptionCode.INVALID_REQUEST_BODY) {
+                return handleBusinessLogicException(exception);
+            }
+
+            if (cause == cause.getCause()) {
+                break;
+            }
+
+            cause = cause.getCause();
+        }
+
         return build(ExceptionCode.INVALID_REQUEST_BODY, null);
     }
 
