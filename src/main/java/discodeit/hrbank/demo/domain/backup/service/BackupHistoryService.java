@@ -119,10 +119,10 @@ public class BackupHistoryService {
         try {
             data = Files.readAllBytes(filePath);
         } catch (IOException e) {
-            BusinessLogicException exception =
-                    new BusinessLogicException(ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED);
-            exception.addSuppressed(e);
-            throw exception;
+            throw new BusinessLogicException(
+                    ExceptionCode.BACKUP_FILE_SIZE_READ_FAILED,
+                    e
+            );
         }
 
         FileSaveResponseDto savedFile = fileService.save(
