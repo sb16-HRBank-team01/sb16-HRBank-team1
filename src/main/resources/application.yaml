@@ -18,3 +18,6 @@ server:
 hrbank:
   file:
     storage-path: ${FILE_STORAGE_PATH:./storage/files}
+  backup:
+    csv-path: ${BACKUP_CSV_PATH:./.hrbank}
+    log-path: ${BACKUP_LOG_PATH:./.hrbank_log}
