@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.file.storage;
 
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,11 +10,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.NoSuchElementException;
 import java.util.UUID;
-
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -83,8 +83,20 @@ class LocalFileStorageDownloadTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileStorage.read(storagePath))
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("Stored file not found.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(
+                                            ExceptionCode.STORED_FILE_NOT_FOUND
+                                    );
+
+                            assertThat(exception.getDetails())
+                                    .isNull();
+                        }
+                )
+                .hasMessage("Stored file not found.")
+                .hasCauseInstanceOf(NoSuchFileException.class);
     }
 
     @Test
@@ -96,7 +108,20 @@ class LocalFileStorageDownloadTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileStorage.read(storagePath))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(
+                                            ExceptionCode.INVALID_FILE_STORAGE_PATH
+                                    );
+
+                            assertThat(exception.getDetails())
+                                    .isNull();
+                        }
+                )
+                .hasMessage("유효하지 않은 파일 저장 경로입니다.")
+                .hasNoCause();
     }
 
     @Test
@@ -110,7 +135,19 @@ class LocalFileStorageDownloadTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileStorage.read(storagePath))
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("Failed to read file.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(
+                                            ExceptionCode.FILE_READ_FAILED
+                                    );
+
+                            assertThat(exception.getDetails())
+                                    .isNull();
+                        }
+                )
+                .hasMessage("Failed to read file.")
+                .hasCauseInstanceOf(IOException.class);
     }
 }

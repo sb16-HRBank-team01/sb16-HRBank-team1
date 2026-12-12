@@ -2,11 +2,13 @@ package discodeit.hrbank.demo.domain.department.dto;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
-
-import io.swagger.v3.oas.annotations.media.Schema;
 
 public record DepartmentUpdateRequestDto(
         String name,
@@ -37,7 +39,7 @@ public record DepartmentUpdateRequestDto(
         return new DepartmentUpdateRequestDto(
                 name,
                 description,
-                date == null ? null : LocalDate.parse(date),
+                parseDate(date),
                 request.containsKey("name"),
                 request.containsKey("description"),
                 request.containsKey("establishedDate")
@@ -55,11 +57,29 @@ public record DepartmentUpdateRequestDto(
         }
 
         if (!(value instanceof String text)) {
-            throw new IllegalArgumentException(
-                    field + "는 문자열이어야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_REQUEST_BODY,
+                    field + "는 문자열이어야 합니다.",
+                    null
             );
         }
 
         return text;
+    }
+
+    private static LocalDate parseDate(String date) {
+        if (date == null) {
+            return null;
+        }
+
+        try {
+            return LocalDate.parse(date);
+        } catch (DateTimeParseException e) {
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_REQUEST_BODY,
+                    "establishedDate는 yyyy-MM-dd 형식의 유효한 날짜여야 합니다.",
+                    e
+            );
+        }
     }
 }

@@ -1,25 +1,25 @@
 package discodeit.hrbank.demo.domain.file.service;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.util.NoSuchElementException;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.stream.Collectors;
-
 import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -63,15 +63,17 @@ public class FileService {
     public FileDownloadResponseDto download(Long fileId) {
 
         if (fileId == null || fileId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid file ID."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_ID
             );
         }
 
         BinaryContent binaryContent =
                 binaryContentRepository.findById(fileId)
-                        .orElseThrow(() -> new NoSuchElementException(
-                                "File not found: " + fileId
+                        .orElseThrow(() -> new BusinessLogicException(
+                                ExceptionCode.FILE_NOT_FOUND,
+                                "fileId: " + fileId,
+                                null
                         ));
 
         byte[] data = fileStorage.read(
@@ -91,8 +93,8 @@ public class FileService {
     public void delete(Long fileId) {
 
         if (fileId == null || fileId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid file ID."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_ID
             );
         }
 
@@ -101,8 +103,10 @@ public class FileService {
         BinaryContent binaryContent =
                 binaryContentRepository.findById(fileId)
                         .orElseThrow(() ->
-                                new NoSuchElementException(
-                                        "File not found: " + fileId
+                                new BusinessLogicException(
+                                        ExceptionCode.FILE_NOT_FOUND,
+                                        "fileId: " + fileId,
+                                        null
                                 )
                         );
 
@@ -180,8 +184,8 @@ public class FileService {
                 || !TransactionSynchronizationManager.isSynchronizationActive()
                 || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
 
-            throw new IllegalStateException(
-                    "File operation requires a writable transaction."
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_TRANSACTION_REQUIRED
             );
         }
     }
@@ -224,8 +228,8 @@ public class FileService {
 
     private void validateRequest(FileSaveRequestDto request) {
         if (request == null) {
-            throw new IllegalArgumentException(
-                    "File save request is required."
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_REQUEST_REQUIRED
             );
         }
 
@@ -238,7 +242,11 @@ public class FileService {
                     .sorted()
                     .collect(Collectors.joining(", "));
 
-            throw new IllegalArgumentException(message);
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_REQUEST,
+                    message,
+                    null
+            );
         }
 
         String fileName = request.fileName();
@@ -251,14 +259,14 @@ public class FileService {
                 fileName.equals("..") ||
                 fileName.chars().anyMatch(Character::isISOControl)) {
 
-            throw new IllegalArgumentException(
-                    "Invalid file name."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_NAME
             );
         }
 
         if (fileType.chars().anyMatch(Character::isISOControl)) {
-            throw new IllegalArgumentException(
-                    "Invalid file type."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_TYPE
             );
         }
     }

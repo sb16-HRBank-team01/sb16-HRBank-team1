@@ -1,5 +1,20 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.service.FileService;
+import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -21,21 +37,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.service.FileService;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:employee-profile-image-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -555,7 +558,7 @@ public class EmployeeProfileImageIntegrationTest {
         byte[] otherData = Files.readAllBytes(otherFile);
         Department department = createDepartment();
         EmployeeResponseDto employee = employeeService.create(
-                createEmployeeRequest(department.getId()), null,"127.0.0.1");
+                createEmployeeRequest(department.getId()), null, "127.0.0.1");
         long beforeFileCount = binaryContentRepository.count();
         assertThat(employee.profileImageId()).isNull();
 
@@ -583,7 +586,7 @@ public class EmployeeProfileImageIntegrationTest {
         // When
         Path path = new TransactionTemplate(transactionManager).execute(status -> {
             EmployeeResponseDto employee = employeeService.create(
-                    createEmployeeRequest(department.getId()), image,"127.0.0.1");
+                    createEmployeeRequest(department.getId()), image, "127.0.0.1");
             BinaryContent file = binaryContentRepository
                     .findById(employee.profileImageId()).orElseThrow();
             Path savedPath = STORAGE_PATH.resolve(file.getStoragePath());
@@ -690,6 +693,83 @@ public class EmployeeProfileImageIntegrationTest {
         // Then
         assertThat(historyRepository.count()).isEqualTo(historyCount);
         assertThat(employeeService.findById(employee.id()).name()).isEqualTo(employee.name());
+    }
+
+    @Test
+    @DisplayName("잘못된 프로필 이미지 정보로 직원 등록 시 공통 예외가 발생한다")
+    void rejectInvalidProfileImageOnCreation() {
+        // Given
+        Department department = createDepartment();
+        EmployeeCreateRequestDto request = createEmployeeRequest(department.getId());
+        long employeeCount = employeeRepository.count();
+        long fileCount = binaryContentRepository.count();
+        long historyCount = historyRepository.count();
+        FileSaveRequestDto image = new FileSaveRequestDto(
+                "", "image/png", new byte[]{1, 2, 3});
+
+        // When & Then
+        assertThatThrownBy(() -> employeeService.create(request, image, "127.0.0.1"))
+                .isInstanceOfSatisfying(BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails()).isNotBlank();
+                })
+                .hasMessage("Invalid file save request.");
+        assertThat(employeeRepository.count()).isEqualTo(employeeCount);
+        assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
+        assertThat(historyRepository.count()).isEqualTo(historyCount);
+    }
+
+    @Test
+    @DisplayName("잘못된 이미지로 교체 시 기존 직원 정보와 이미지를 유지한다")
+    void rejectInvalidProfileImageOnUpdate() throws IOException {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long oldId = employee.profileImageId();
+        BinaryContent oldImage = binaryContentRepository.findById(oldId).orElseThrow();
+        Path oldPath = STORAGE_PATH.resolve(oldImage.getStoragePath());
+        byte[] oldData = Files.readAllBytes(oldPath);
+        long fileCount = binaryContentRepository.count();
+        long historyCount = historyRepository.count();
+        EmployeeUpdateRequestDto request = new EmployeeUpdateRequestDto(
+                "변경할 이름", null, null, null, null, null, "이미지 교체 실패");
+        FileSaveRequestDto image = new FileSaveRequestDto(
+                "", "image/png", new byte[]{5, 6, 7});
+
+        // When & Then
+        assertThatThrownBy(() -> employeeService.update(employee.id(), request, image, "127.0.0.1"))
+                .isInstanceOfSatisfying(BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails()).isNotBlank();
+                })
+                .hasMessage("Invalid file save request.");
+        EmployeeResponseDto saved = employeeService.findById(employee.id());
+        assertThat(saved.name()).isEqualTo(employee.name());
+        assertThat(saved.profileImageId()).isEqualTo(oldId);
+        assertThat(binaryContentRepository.existsById(oldId)).isTrue();
+        assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
+        assertThat(historyRepository.count()).isEqualTo(historyCount);
+        assertThat(Files.readAllBytes(oldPath)).isEqualTo(oldData);
+    }
+
+    @Test
+    @DisplayName("실제 프로필 이미지가 없으면 다운로드 공통 예외가 발생한다")
+    void downloadMissingProfileImage() throws IOException {
+        // Given
+        EmployeeResponseDto employee = createEmployeeWithImage();
+        Long imageId = employee.profileImageId();
+        BinaryContent image = binaryContentRepository.findById(imageId).orElseThrow();
+        Files.delete(STORAGE_PATH.resolve(image.getStoragePath()));
+
+        // When & Then
+        assertThatThrownBy(() -> fileService.download(imageId))
+                .isInstanceOfSatisfying(BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND);
+                    assertThat(exception.getDetails()).isNull();
+                })
+                .hasMessage("Stored file not found.")
+                .hasCauseInstanceOf(NoSuchFileException.class);
+        assertThat(binaryContentRepository.existsById(imageId)).isTrue();
+        assertThat(employeeService.findById(employee.id()).profileImageId()).isEqualTo(imageId);
     }
 
     private Department createDepartment() {

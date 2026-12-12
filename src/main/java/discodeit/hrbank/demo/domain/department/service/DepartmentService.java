@@ -1,5 +1,15 @@
 package discodeit.hrbank.demo.domain.department.service;
 
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -11,16 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.NoSuchElementException;
-
-import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
-import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -39,7 +39,9 @@ public class DepartmentService {
         validateEstablishedDate(request.establishedDate());
 
         if (departmentRepository.existsByName(request.name())) {
-            throw new IllegalArgumentException("이미 존재하는 부서명입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_DUPLICATED
+            );
         }
 
         Department department = new Department(
@@ -63,7 +65,9 @@ public class DepartmentService {
             validateName(request.name());
 
             if (departmentRepository.existsByNameAndIdNot(request.name(), id)) {
-                throw new IllegalArgumentException("이미 존재하는 부서명입니다.");
+                throw new BusinessLogicException(
+                        ExceptionCode.DEPARTMENT_NAME_DUPLICATED
+                );
             }
 
             department.updateName(request.name());
@@ -90,8 +94,8 @@ public class DepartmentService {
         Department department = findDepartment(id);
 
         if (departmentRepository.countEmployeesByDepartmentId(id) > 0) {
-            throw new IllegalArgumentException(
-                    "소속 직원이 존재하는 부서는 삭제할 수 없습니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_HAS_EMPLOYEES
             );
         }
 
@@ -157,29 +161,39 @@ public class DepartmentService {
     private Department findDepartment(Long id) {
         return departmentRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 부서입니다.")
+                        new BusinessLogicException(
+                                ExceptionCode.DEPARTMENT_NOT_FOUND
+                        )
                 );
     }
 
     private void validateName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("부서명은 필수입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_REQUIRED
+            );
         }
 
         if (name.length() > 100) {
-            throw new IllegalArgumentException("부서명은 100자 이하여야 합니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_TOO_LONG
+            );
         }
     }
 
     private void validateDescription(String description) {
         if (description != null && description.length() > 255) {
-            throw new IllegalArgumentException("부서 설명은 255자 이하여야 합니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_DESCRIPTION_TOO_LONG
+            );
         }
     }
 
     private void validateEstablishedDate(LocalDate establishedDate) {
         if (establishedDate == null) {
-            throw new IllegalArgumentException("설립일은 필수입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_ESTABLISHED_DATE_REQUIRED
+            );
         }
     }
 
@@ -196,39 +210,47 @@ public class DepartmentService {
             int size
     ) {
         if (!"name".equals(sortField) && !"establishedDate".equals(sortField)) {
-            throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_SORT_FIELD
+            );
         }
 
         if (!"ASC".equals(sortDirection) && !"DESC".equals(sortDirection)) {
-            throw new IllegalArgumentException("지원하지 않는 정렬 방향입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_SORT_DIRECTION
+            );
         }
 
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new IllegalArgumentException(
-                    "페이지 크기는 1 이상 100 이하여야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_PAGE_SIZE
             );
         }
 
         if ((cursor == null) != (idAfter == null)) {
-            throw new IllegalArgumentException(
-                    "cursor와 idAfter는 함께 전달해야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_CURSOR_PAIR
             );
         }
 
         if (cursor != null && cursor.isBlank()) {
-            throw new IllegalArgumentException("cursor는 비어 있을 수 없습니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_EMPTY_CURSOR
+            );
         }
 
         if (idAfter != null && idAfter <= 0) {
-            throw new IllegalArgumentException("idAfter는 양수여야 합니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_ID_AFTER
+            );
         }
 
         if ("establishedDate".equals(sortField) && cursor != null) {
             try {
                 LocalDate.parse(cursor);
             } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException(
-                        "설립일 cursor는 yyyy-MM-dd 형식이어야 합니다."
+                throw new BusinessLogicException(
+                        ExceptionCode.DEPARTMENT_INVALID_DATE_CURSOR, e
                 );
             }
         }
