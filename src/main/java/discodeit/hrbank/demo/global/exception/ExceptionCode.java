@@ -68,7 +68,7 @@ public enum ExceptionCode {
     INVALID_TRASH_STORAGE_PATH(HttpStatus.BAD_REQUEST, "Invalid trash storage path."),
     INVALID_FILE_STORAGE_PATH(HttpStatus.BAD_REQUEST, "유효하지 않은 파일 저장 경로입니다."),
     FORBIDDEN_FILE_STORAGE_PATH(HttpStatus.BAD_REQUEST, "허용되지 않는 파일 저장 경로입니다."),
-    PROFILE_IMAGE_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read profile image."),
+    PROFILE_IMAGE_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "프로필 이미지를 읽는 데 실패했습니다."),
 
     // 대시보드
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "시작일은 종료일보다 늦을 수 없습니다."),
