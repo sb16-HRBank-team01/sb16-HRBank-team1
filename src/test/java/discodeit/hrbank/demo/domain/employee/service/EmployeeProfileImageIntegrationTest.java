@@ -713,7 +713,7 @@ public class EmployeeProfileImageIntegrationTest {
                     assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
                     assertThat(exception.getDetails()).isNotBlank();
                 })
-                .hasMessage("Invalid file save request.");
+                .hasMessage("유효하지 않은 파일 저장 요청입니다.");
         assertThat(employeeRepository.count()).isEqualTo(employeeCount);
         assertThat(binaryContentRepository.count()).isEqualTo(fileCount);
         assertThat(historyRepository.count()).isEqualTo(historyCount);
@@ -741,7 +741,7 @@ public class EmployeeProfileImageIntegrationTest {
                     assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
                     assertThat(exception.getDetails()).isNotBlank();
                 })
-                .hasMessage("Invalid file save request.");
+                .hasMessage("유효하지 않은 파일 저장 요청입니다.");
         EmployeeResponseDto saved = employeeService.findById(employee.id());
         assertThat(saved.name()).isEqualTo(employee.name());
         assertThat(saved.profileImageId()).isEqualTo(oldId);
@@ -766,7 +766,7 @@ public class EmployeeProfileImageIntegrationTest {
                     assertThat(exception.getExceptionCode()).isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND);
                     assertThat(exception.getDetails()).isNull();
                 })
-                .hasMessage("Stored file not found.")
+                .hasMessage("저장된 파일을 찾을 수 없습니다.")
                 .hasCauseInstanceOf(NoSuchFileException.class);
         assertThat(binaryContentRepository.existsById(imageId)).isTrue();
         assertThat(employeeService.findById(employee.id()).profileImageId()).isEqualTo(imageId);
