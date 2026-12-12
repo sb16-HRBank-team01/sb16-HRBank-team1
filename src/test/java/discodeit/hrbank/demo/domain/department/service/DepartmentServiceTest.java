@@ -1,5 +1,12 @@
 package discodeit.hrbank.demo.domain.department.service;
 
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -7,12 +14,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
-
-import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -95,7 +96,11 @@ class DepartmentServiceTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_NAME_DUPLICATED)
+                )
                 .hasMessage("이미 존재하는 부서명입니다.");
 
         verify(departmentRepository, never())
@@ -112,7 +117,11 @@ class DepartmentServiceTest {
                 );
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_NAME_REQUIRED)
+                )
                 .hasMessage("부서명은 필수입니다.");
 
         verifyNoInteractions(departmentRepository, departmentMapper);
@@ -128,7 +137,11 @@ class DepartmentServiceTest {
                 );
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_NAME_REQUIRED)
+                )
                 .hasMessage("부서명은 필수입니다.");
 
         verifyNoInteractions(departmentRepository, departmentMapper);
@@ -144,7 +157,11 @@ class DepartmentServiceTest {
                 );
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_NAME_TOO_LONG)
+                )
                 .hasMessage("부서명은 100자 이하여야 합니다.");
 
         verifyNoInteractions(departmentRepository, departmentMapper);
@@ -160,7 +177,11 @@ class DepartmentServiceTest {
                 );
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_DESCRIPTION_TOO_LONG)
+                )
                 .hasMessage("부서 설명은 255자 이하여야 합니다.");
 
         verifyNoInteractions(departmentRepository, departmentMapper);
@@ -176,7 +197,11 @@ class DepartmentServiceTest {
                 );
 
         assertThatThrownBy(() -> departmentService.create(request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.DEPARTMENT_ESTABLISHED_DATE_REQUIRED)
+                )
                 .hasMessage("설립일은 필수입니다.");
 
         verifyNoInteractions(departmentRepository, departmentMapper);
