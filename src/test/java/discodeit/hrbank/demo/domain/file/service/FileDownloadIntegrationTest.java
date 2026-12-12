@@ -203,7 +203,7 @@ class FileDownloadIntegrationTest {
                                     .isEqualTo("fileId: " + fileId);
                         }
                 )
-                .hasMessage("File not found.");
+                .hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -237,7 +237,7 @@ class FileDownloadIntegrationTest {
                                     .isNull();
                         }
                 )
-                .hasMessage("Stored file not found.")
+                .hasMessage("저장된 파일을 찾을 수 없습니다.")
                 .hasCauseInstanceOf(NoSuchFileException.class);
     }
 }
