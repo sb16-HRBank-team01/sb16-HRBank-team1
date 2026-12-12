@@ -200,7 +200,7 @@ class FileControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message")
-                        .value("Invalid file ID."))
+                        .value("유효하지 않은 파일 ID입니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(invalidFileId);
@@ -229,7 +229,7 @@ class FileControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message")
-                        .value("File not found."))
+                        .value("파일을 찾을 수 없습니다."))
                 .andExpect(jsonPath("$.details")
                         .value("fileId: " + nonexistentFileId));
 
@@ -255,7 +255,7 @@ class FileControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message")
-                        .value("Stored file not found."))
+                        .value("저장된 파일을 찾을 수 없습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(fileId);
@@ -281,7 +281,7 @@ class FileControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message")
-                        .value("Failed to read file."))
+                        .value("파일을 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(fileId);
