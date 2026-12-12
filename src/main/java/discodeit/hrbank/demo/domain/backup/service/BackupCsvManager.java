@@ -148,9 +148,7 @@ public class BackupCsvManager {
             ExceptionCode exceptionCode
     ) {
         BusinessLogicException exception =
-                new BusinessLogicException(exceptionCode);
-
-        exception.addSuppressed(cause);
+                new BusinessLogicException(exceptionCode, cause);
 
         if (tempFile != null) {
             try {
@@ -159,10 +157,10 @@ public class BackupCsvManager {
             } catch (IOException | RuntimeException cleanupException) {
                 BusinessLogicException deleteException =
                         new BusinessLogicException(
-                                ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED
+                                ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED,
+                                exception
                         );
 
-                deleteException.addSuppressed(exception);
                 deleteException.addSuppressed(cleanupException);
 
                 log.error(
