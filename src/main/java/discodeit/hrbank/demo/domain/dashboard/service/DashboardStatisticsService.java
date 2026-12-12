@@ -1,21 +1,25 @@
 package discodeit.hrbank.demo.domain.dashboard.service;
 
-import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeHistoricalState;
-import discodeit.hrbank.demo.domain.dashboard.entity.DashboardStatistics;
-import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepository;
-import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
+import discodeit.hrbank.demo.domain.dashboard.entity.DashboardStatistics;
+import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepository;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -27,69 +31,155 @@ public class DashboardStatisticsService {
     private final EmployeeHistoricalService employeeHistoricalService;
     private final DepartmentRepository departmentRepository;
 
-    // 특정 날짜의 통계 데이터 저장 및 갱신
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public DashboardStatistics refreshStatistics(LocalDate statisticsDate) {
 
-        // 특정 날짜의 직원 상태 복원
-        List<EmployeeHistoricalState> employees =
-                employeeHistoricalService.restoreEmployeesAt(statisticsDate)
-                        .stream()
-                        .filter(employee ->
-                                !employee.hireDate().isAfter(statisticsDate))
-                        .toList();
+        EmployeeStatistics employeeStatistics =
+                employeeHistoricalService
+                        .aggregateStatisticsBetween(statisticsDate, statisticsDate)
+                        .get(statisticsDate);
 
-        long totalEmployees = employees.size();
-
-        long activeEmployees = employees.stream()
-                .filter(employee ->
-                        employee.status() == EmployeeStatus.ACTIVE)
-                .count();
-
-        long resignedEmployees = employees.stream()
-                .filter(employee ->
-                        employee.status() == EmployeeStatus.RESIGNED)
-                .count();
-
-        // 기존 통계 데이터 조회
         Optional<DashboardStatistics> existingStatistics =
                 dashboardStatisticsRepository
                         .findByStatisticsDate(statisticsDate);
 
-        // 과거 부서 수는 기존에 저장된 값이 있다면 유지
         Long totalDepartments = existingStatistics
                 .map(DashboardStatistics::getTotalDepartments)
                 .orElse(null);
 
-        // 오늘의 통계인 경우 현재 부서 수 조회
         if (statisticsDate.equals(LocalDate.now(SEOUL))) {
             totalDepartments = departmentRepository.count();
         }
 
-        // 기존 통계 데이터 갱신
         if (existingStatistics.isPresent()) {
 
             DashboardStatistics statistics = existingStatistics.get();
 
             statistics.updateStatistics(
-                    totalEmployees,
-                    activeEmployees,
-                    resignedEmployees,
+                    employeeStatistics.totalEmployees(),
+                    employeeStatistics.activeEmployees(),
+                    employeeStatistics.resignedEmployees(),
                     totalDepartments
             );
 
             return statistics;
         }
 
-        // 통계 데이터 신규 저장
         DashboardStatistics statistics = new DashboardStatistics(
-                totalEmployees,
-                activeEmployees,
-                resignedEmployees,
+                employeeStatistics.totalEmployees(),
+                employeeStatistics.activeEmployees(),
+                employeeStatistics.resignedEmployees(),
                 totalDepartments,
                 statisticsDate
         );
 
         return dashboardStatisticsRepository.save(statistics);
+    }
+
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public int initializeStatistics(
+            LocalDate startDate,
+            LocalDate today
+    ) {
+        if (startDate == null
+                || today == null
+                || !today.equals(LocalDate.now(SEOUL))) {
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_STATISTICS_DATE
+            );
+        }
+
+        if (startDate.isAfter(today)) {
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_DATE_RANGE
+            );
+        }
+
+        List<DashboardStatistics> existingStatistics =
+                dashboardStatisticsRepository
+                        .findByStatisticsDateBetweenOrderByStatisticsDateAsc(
+                                startDate, today
+                        );
+
+        Set<LocalDate> existingDates = existingStatistics.stream()
+                .map(DashboardStatistics::getStatisticsDate)
+                .collect(Collectors.toSet());
+
+        List<LocalDate> missingDates = new ArrayList<>();
+
+        for (LocalDate date = startDate;
+             date.isBefore(today);
+             date = date.plusDays(1)) {
+
+            if (!existingDates.contains(date)) {
+                missingDates.add(date);
+            }
+        }
+
+        LocalDate aggregationStartDate = missingDates.isEmpty()
+                ? today
+                : missingDates.get(0);
+
+        Map<LocalDate, EmployeeStatistics> aggregatedStatistics =
+                employeeHistoricalService.aggregateStatisticsBetween(
+                        aggregationStartDate, today
+                );
+
+        List<DashboardStatistics> newStatistics = new ArrayList<>();
+
+        for (LocalDate date : missingDates) {
+
+            EmployeeStatistics statistics =
+                    aggregatedStatistics.get(date);
+
+            newStatistics.add(
+                    new DashboardStatistics(
+                            statistics.totalEmployees(),
+                            statistics.activeEmployees(),
+                            statistics.resignedEmployees(),
+                            null,
+                            date
+                    )
+            );
+        }
+
+        EmployeeStatistics todayStatistics =
+                aggregatedStatistics.get(today);
+
+        long totalDepartments = departmentRepository.count();
+
+        Optional<DashboardStatistics> existingTodayStatistics =
+                existingStatistics.stream()
+                        .filter(statistics ->
+                                statistics.getStatisticsDate().equals(today))
+                        .findFirst();
+
+        if (existingTodayStatistics.isPresent()) {
+
+            existingTodayStatistics.get().updateStatistics(
+                    todayStatistics.totalEmployees(),
+                    todayStatistics.activeEmployees(),
+                    todayStatistics.resignedEmployees(),
+                    totalDepartments
+            );
+
+        } else {
+
+            newStatistics.add(
+                    new DashboardStatistics(
+                            todayStatistics.totalEmployees(),
+                            todayStatistics.activeEmployees(),
+                            todayStatistics.resignedEmployees(),
+                            totalDepartments,
+                            today
+                    )
+            );
+        }
+
+        if (!newStatistics.isEmpty()) {
+            dashboardStatisticsRepository.saveAll(newStatistics);
+        }
+
+        return missingDates.size();
     }
 }
