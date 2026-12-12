@@ -8,6 +8,7 @@ import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +39,12 @@ public class BackupCsvManager {
     private final EmployeeRepository employeeRepository;
     private final EntityManager em;
 
+    @Value("${hrbank.backup.csv-path}")
+    private String csvPath;
+
+    @Value("${hrbank.backup.log-path}")
+    private String logPath;
+
     @Transactional(readOnly = true)
     public Path createCsvFile(BackupResponseDto historyDto) {
         String fileName = createBackupFileName(
@@ -48,7 +55,7 @@ public class BackupCsvManager {
         Path tempFile = null;
 
         try {
-            Path baseDir = Paths.get(".hrbank");
+            Path baseDir = Paths.get(csvPath);
             Files.createDirectories(baseDir);
 
             tempFile = Files.createFile(baseDir.resolve(fileName));
@@ -100,7 +107,7 @@ public class BackupCsvManager {
         Path tempFile = null;
 
         try {
-            Path baseDir = Paths.get(".hrbank_log");
+            Path baseDir = Paths.get(logPath);
             Files.createDirectories(baseDir);
 
             tempFile = Files.createFile(baseDir.resolve(fileName));
