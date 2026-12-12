@@ -96,7 +96,7 @@ class FileDownloadServiceTest {
                                     .isEqualTo("fileId: " + fileId);
                         }
                 )
-                .hasMessage("File not found.");
+                .hasMessage("파일을 찾을 수 없습니다.");
 
         verifyNoInteractions(fileStorage);
     }
@@ -112,7 +112,7 @@ class FileDownloadServiceTest {
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.INVALID_FILE_ID)
                 )
-                .hasMessage("Invalid file ID.");
+                .hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
     }
@@ -128,7 +128,7 @@ class FileDownloadServiceTest {
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.INVALID_FILE_ID)
                 )
-                .hasMessage("Invalid file ID.");
+                .hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
     }
@@ -144,7 +144,7 @@ class FileDownloadServiceTest {
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.INVALID_FILE_ID)
                 )
-                .hasMessage("Invalid file ID.");
+                .hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
     }
@@ -176,7 +176,7 @@ class FileDownloadServiceTest {
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND)
                 )
-                .hasMessage("Stored file not found.")
+                .hasMessage("저장된 파일을 찾을 수 없습니다.")
                 .hasCause(cause);
     }
 
@@ -191,7 +191,7 @@ class FileDownloadServiceTest {
                 .thenReturn(Optional.of(binaryContent));
 
         IOException cause =
-                new IOException("File read failure");
+                new IOException("파일 읽기 실패");
 
         when(fileStorage.read(storagePath))
                 .thenThrow(new BusinessLogicException(
@@ -207,7 +207,7 @@ class FileDownloadServiceTest {
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.FILE_READ_FAILED)
                 )
-                .hasMessage("Failed to read file.")
+                .hasMessage("파일을 읽는 데 실패했습니다.")
                 .hasCause(cause);
     }
 }
