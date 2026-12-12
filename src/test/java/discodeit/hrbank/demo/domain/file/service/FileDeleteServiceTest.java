@@ -206,7 +206,7 @@ class FileDeleteServiceTest {
         prepareFile();
 
         doThrow(new DataIntegrityViolationException(
-                "Foreign key constraint violation."
+                "외래키 제약조건 위반"
         ))
                 .when(binaryContentRepository)
                 .flush();
@@ -228,7 +228,7 @@ class FileDeleteServiceTest {
         prepareFile();
 
         IOException cause =
-                new IOException("File move failure");
+                new IOException("파일 이동 실패");
 
         when(fileStorage.moveToTrash(storagePath))
                 .thenThrow(new BusinessLogicException(
@@ -404,7 +404,7 @@ class FileDeleteServiceTest {
 
         doThrow(new BusinessLogicException(
                 ExceptionCode.FILE_TRASH_DELETE_FAILED,
-                new IOException("File deletion failure")
+                new IOException("파일 삭제 실패")
         ))
                 .when(fileStorage)
                 .deleteFromTrash(storagePath);
