@@ -16,6 +16,7 @@ import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
 import discodeit.hrbank.demo.domain.backup.service.BackupService;
+import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,22 +25,14 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/backups")
-public class BackupHistoryController {
+public class BackupHistoryController implements BackupHistoryControllerDocs {
     private final BackupService backupService;
     private final BackupHistoryService backupHistoryService;
 
     @PostMapping
     public ResponseEntity<BackupResponseDto> createBackup(HttpServletRequest request) {
-
-        return ResponseEntity.status(HttpStatus.OK).body(this.backupService.runManualBackup(this.extractClientIp(request)));
-    }
-
-    private String extractClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(this.backupService.runManualBackup(ClientIpExtractor.extract(request)));
     }
 
     @GetMapping
@@ -60,7 +53,9 @@ public class BackupHistoryController {
         BackupHistoryStatus backupStatus;
 
         try {
-            backupStatus = status == null ? BackupHistoryStatus.COMPLETED : BackupHistoryStatus.valueOf(status);
+            backupStatus =
+                    status == null ? BackupHistoryStatus.COMPLETED : BackupHistoryStatus.valueOf(
+                            status);
         } catch (IllegalArgumentException e) {
             throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }
