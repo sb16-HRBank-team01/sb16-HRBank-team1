@@ -95,7 +95,7 @@ class LocalFileStorageDownloadTest {
                                     .isNull();
                         }
                 )
-                .hasMessage("Stored file not found.")
+                .hasMessage("저장된 파일을 찾을 수 없습니다.")
                 .hasCauseInstanceOf(NoSuchFileException.class);
     }
 
@@ -147,7 +147,7 @@ class LocalFileStorageDownloadTest {
                                     .isNull();
                         }
                 )
-                .hasMessage("Failed to read file.")
+                .hasMessage("파일을 읽는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
     }
 }
