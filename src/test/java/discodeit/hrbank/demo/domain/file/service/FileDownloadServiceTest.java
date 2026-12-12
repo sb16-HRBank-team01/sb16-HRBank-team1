@@ -1,5 +1,11 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,15 +14,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.NoSuchElementException;
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.util.Optional;
 import java.util.UUID;
-
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,8 +86,17 @@ class FileDownloadServiceTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(fileId))
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("File not found: " + fileId);
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                            assertThat(exception.getDetails())
+                                    .isEqualTo("fileId: " + fileId);
+                        }
+                )
+                .hasMessage("File not found.");
 
         verifyNoInteractions(fileStorage);
     }
@@ -97,7 +107,11 @@ class FileDownloadServiceTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(null))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+                )
                 .hasMessage("Invalid file ID.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
@@ -109,7 +123,11 @@ class FileDownloadServiceTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(0L))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+                )
                 .hasMessage("Invalid file ID.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
@@ -121,7 +139,11 @@ class FileDownloadServiceTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(-1L))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+                )
                 .hasMessage("Invalid file ID.");
 
         verifyNoInteractions(binaryContentRepository, fileStorage);
@@ -137,16 +159,25 @@ class FileDownloadServiceTest {
         when(binaryContentRepository.findById(fileId))
                 .thenReturn(Optional.of(binaryContent));
 
+        NoSuchFileException cause =
+                new NoSuchFileException(storagePath);
+
         when(fileStorage.read(storagePath))
-                .thenThrow(new NoSuchElementException(
-                        "Stored file not found."
+                .thenThrow(new BusinessLogicException(
+                        ExceptionCode.STORED_FILE_NOT_FOUND,
+                        cause
                 ));
 
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(fileId))
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("Stored file not found.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND)
+                )
+                .hasMessage("Stored file not found.")
+                .hasCause(cause);
     }
 
     @Test
@@ -159,15 +190,24 @@ class FileDownloadServiceTest {
         when(binaryContentRepository.findById(fileId))
                 .thenReturn(Optional.of(binaryContent));
 
+        IOException cause =
+                new IOException("File read failure");
+
         when(fileStorage.read(storagePath))
-                .thenThrow(new FileStorageException(
-                        "Failed to read file."
+                .thenThrow(new BusinessLogicException(
+                        ExceptionCode.FILE_READ_FAILED,
+                        cause
                 ));
 
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(fileId))
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("Failed to read file.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.FILE_READ_FAILED)
+                )
+                .hasMessage("Failed to read file.")
+                .hasCause(cause);
     }
 }
