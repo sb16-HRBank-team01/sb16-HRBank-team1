@@ -268,8 +268,8 @@ class FileControllerTest {
         when(fileService.download(fileId))
                 .thenThrow(new BusinessLogicException(
                         ExceptionCode.FILE_READ_FAILED,
-                        "Internal storage information",
-                        new IOException("File read failure")
+                        "내부 저장소 정보",
+                        new IOException("파일 읽기 실패")
                 ));
 
         // When & Then
