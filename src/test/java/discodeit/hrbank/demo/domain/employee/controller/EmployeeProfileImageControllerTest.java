@@ -76,7 +76,7 @@ class EmployeeProfileImageControllerTest {
                         BusinessLogicException.class,
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.PROFILE_IMAGE_READ_FAILED)
-                ).hasMessage("Failed to read profile image.")
+                ).hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         verifyNoInteractions(employeeService);
@@ -101,7 +101,7 @@ class EmployeeProfileImageControllerTest {
                         BusinessLogicException.class,
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.PROFILE_IMAGE_READ_FAILED)
-                ).hasMessage("Failed to read profile image.")
+                ).hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         verifyNoInteractions(employeeService);
@@ -140,7 +140,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message")
-                        .value("Failed to read profile image."))
+                        .value("프로필 이미지를 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verifyNoInteractions(employeeService);
@@ -175,7 +175,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message")
-                        .value("Failed to read profile image."))
+                        .value("프로필 이미지를 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verifyNoInteractions(employeeService);
