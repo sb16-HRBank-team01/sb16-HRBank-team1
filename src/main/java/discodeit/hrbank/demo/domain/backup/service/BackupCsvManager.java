@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Iterator;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 @Slf4j
@@ -181,9 +182,10 @@ public class BackupCsvManager {
                 FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
 
         return String.format(
-                "hrbank_backup_%s_%s.csv",
+                "hrbank_backup_%s_%s_%s.csv",
                 backupType,
-                timestamp
+                timestamp,
+                UUID.randomUUID()
         );
     }
 
@@ -198,9 +200,10 @@ public class BackupCsvManager {
                 FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
 
         return String.format(
-                "hrbank_backup_error_%s_%s.log",
+                "hrbank_backup_error_%s_%s_%s.log",
                 backupType,
-                timestamp
+                timestamp,
+                UUID.randomUUID()
         );
     }
 
