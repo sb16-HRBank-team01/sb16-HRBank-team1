@@ -37,7 +37,7 @@ public class DashboardStatistics {
     @Column(nullable = false)
     private Long resignedEmployees;
 
-    @Column(nullable = false)
+    @Column
     private Long totalDepartments;
 
     @Column(nullable = false, unique = true)
@@ -63,5 +63,18 @@ public class DashboardStatistics {
         this.resignedEmployees = resignedEmployees;
         this.totalDepartments = totalDepartments;
         this.statisticsDate = statisticsDate;
+    }
+
+    // 기존 통계 데이터 갱신
+    public void updateStatistics(
+            Long totalEmployees,
+            Long activeEmployees,
+            Long resignedEmployees,
+            Long totalDepartments
+    ) {
+        this.totalEmployees = totalEmployees;
+        this.activeEmployees = activeEmployees;
+        this.resignedEmployees = resignedEmployees;
+        this.totalDepartments = totalDepartments;
     }
 }
