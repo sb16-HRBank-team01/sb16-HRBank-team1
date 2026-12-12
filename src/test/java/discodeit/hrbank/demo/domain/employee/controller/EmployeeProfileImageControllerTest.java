@@ -55,7 +55,7 @@ class EmployeeProfileImageControllerTest {
         when(profileImage.getOriginalFilename()).thenReturn("profile.png");
         when(profileImage.getContentType()).thenReturn("image/png");
         when(profileImage.getBytes())
-                .thenThrow(new IOException("Image read failed"));
+                .thenThrow(new IOException("이미지 읽기 실패"));
     }
 
     @Test
@@ -208,7 +208,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("잘못된 요청입니다."))
                 .andExpect(jsonPath("$.details")
-                        .value("name: Name is required."));
+                        .value("name: 이름은 필수입니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -240,7 +240,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("잘못된 요청입니다."))
                 .andExpect(jsonPath("$.details")
-                        .value("email: Invalid email format."));
+                        .value("email: 이메일 형식이 올바르지 않습니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -319,7 +319,7 @@ class EmployeeProfileImageControllerTest {
         ) {
             @Override
             public byte[] getBytes() throws IOException {
-                throw new IOException("Image read failed");
+                throw new IOException("이미지 읽기 실패");
             }
         };
     }
