@@ -268,7 +268,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("잘못된 요청입니다."))
                 .andExpect(jsonPath("$.details")
-                        .value("name: Name must not be blank."));
+                        .value("name: 이름은 비어 있을 수 없습니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -296,7 +296,7 @@ class EmployeeProfileImageControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("잘못된 요청입니다."))
                 .andExpect(jsonPath("$.details")
-                        .value("departmentId: Department ID must be positive."));
+                        .value("departmentId: 부서 ID는 양수여야 합니다."));
 
         verifyNoInteractions(employeeService);
     }
