@@ -140,7 +140,7 @@ class FileDeleteServiceTest {
                     assertThat(exception.getDetails())
                             .isEqualTo("fileId: " + fileId);
                 }
-        ).hasMessage("File not found.");
+        ).hasMessage("파일을 찾을 수 없습니다.");
 
         verifyNoInteractions(fileStorage);
     }
@@ -155,7 +155,7 @@ class FileDeleteServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.INVALID_FILE_ID)
-        ).hasMessage("Invalid file ID.");
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -173,7 +173,7 @@ class FileDeleteServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.INVALID_FILE_ID)
-        ).hasMessage("Invalid file ID.");
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -191,7 +191,7 @@ class FileDeleteServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.INVALID_FILE_ID)
-        ).hasMessage("Invalid file ID.");
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -243,7 +243,7 @@ class FileDeleteServiceTest {
                         BusinessLogicException.class,
                         exception -> assertThat(exception.getExceptionCode())
                                 .isEqualTo(ExceptionCode.FILE_TRASH_MOVE_FAILED)
-                ).hasMessage("Failed to move file to trash.")
+                ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
                 .hasCause(cause);
 
         completeTransaction(
@@ -340,7 +340,7 @@ class FileDeleteServiceTest {
                     assertThat(exception.getDetails())
                             .isEqualTo("fileId: " + fileId);
                 }
-        ).hasMessage("File not found.");
+        ).hasMessage("파일을 찾을 수 없습니다.");
 
         verify(binaryContentRepository, times(1))
                 .delete(binaryContent);
@@ -363,7 +363,7 @@ class FileDeleteServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
-        ).hasMessage("File operation requires a writable transaction.");
+        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -385,7 +385,7 @@ class FileDeleteServiceTest {
                 BusinessLogicException.class,
                 exception -> assertThat(exception.getExceptionCode())
                         .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
-        ).hasMessage("File operation requires a writable transaction.");
+        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
