@@ -1,5 +1,8 @@
 package discodeit.hrbank.demo.domain.file.controller;
 
+import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
+import discodeit.hrbank.demo.domain.file.service.FileService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -11,10 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
 
-import discodeit.hrbank.demo.domain.file.dto.FileDownloadResponseDto;
-import discodeit.hrbank.demo.domain.file.service.FileService;
-import lombok.RequiredArgsConstructor;
-
 @RestController
 @RequestMapping("/api/files")
 @RequiredArgsConstructor
@@ -22,7 +21,7 @@ public class FileController {
 
     private final FileService fileService;
 
-    @GetMapping("/{fileId}")
+    @GetMapping("/{fileId}/download")
     public ResponseEntity<byte[]> download(
             @PathVariable("fileId") Long fileId
     ) {
