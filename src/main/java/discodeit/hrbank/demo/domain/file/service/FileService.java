@@ -161,14 +161,14 @@ public class FileService {
 
                             } else {
                                 log.error(
-                                        "Unknown transaction status. Check trash file: {}",
+                                        "트랜잭션 상태를 확인할 수 없습니다. 임시 삭제 파일을 확인하세요: {}",
                                         storagePath
                                 );
                             }
 
                         } catch (RuntimeException e) {
                             log.error(
-                                    "Failed to complete file deletion. Status: {}, path: {}",
+                                    "파일 삭제 완료 처리에 실패했습니다. 상태: {}, 경로: {}",
                                     status,
                                     storagePath,
                                     e
@@ -201,7 +201,7 @@ public class FileService {
                                 cleanupFile(storagePath);
                             } else if (status == STATUS_UNKNOWN) {
                                 log.error(
-                                        "Unknown transaction status. Check stored file: {}",
+                                        "트랜잭션 상태를 확인할 수 없습니다. 저장 파일을 확인하세요: {}",
                                         storagePath
                                 );
                             }
@@ -219,7 +219,7 @@ public class FileService {
             fileStorage.delete(storagePath);
         } catch (RuntimeException e) {
             log.error(
-                    "Failed to clean up file: {}",
+                    "파일 정리에 실패했습니다: {}",
                     storagePath,
                     e
             );
