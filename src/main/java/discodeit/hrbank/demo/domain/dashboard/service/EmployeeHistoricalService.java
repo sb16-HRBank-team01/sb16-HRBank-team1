@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.dashboard.service;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +17,9 @@ import java.util.Map;
 
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeHistoricalState;
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
-import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection;
 import discodeit.hrbank.demo.domain.history.entity.DiffLog;
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
@@ -31,6 +33,8 @@ import lombok.RequiredArgsConstructor;
 public class EmployeeHistoricalService {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    private static final int BATCH_SIZE = 500;
 
     private final EmployeeRepository employeeRepository;
     private final EmployeeChangeHistoryRepository employeeChangeHistoryRepository;
@@ -121,16 +125,60 @@ public class EmployeeHistoricalService {
         return results;
     }
 
-    private void initializeEmployeeStates(Map<String, EmployeeHistoricalState> states, Map<String, Instant> registrationDates) {
-        for (Employee employee : employeeRepository.findAll()) {
+    private void initializeEmployeeStates(
+            Map<String, EmployeeHistoricalState> states,
+            Map<String, Instant> registrationDates
+    ) {
+        Pageable pageable = PageRequest.of(0, BATCH_SIZE);
 
-            if (employee.getCreatedAt() == null || employee.getHireDate() == null || employee.getStatus() == null) {
-                throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
+        String lastEmployeeNumber = null;
+
+        while (true) {
+
+            List<EmployeeStatisticsProjection> employees =
+                    employeeRepository.findStatisticsBatch(
+                            lastEmployeeNumber,
+                            pageable
+                    );
+
+            if (employees.isEmpty()) {
+                break;
             }
 
-            states.put(employee.getEmployeeNumber(), new EmployeeHistoricalState(employee.getEmployeeNumber(), employee.getHireDate(), employee.getStatus()));
+            for (EmployeeStatisticsProjection employee : employees) {
 
-            registrationDates.put(employee.getEmployeeNumber(), employee.getCreatedAt());
+                if (employee.createdAt() == null
+                        || employee.hireDate() == null
+                        || employee.status() == null) {
+                    throw new BusinessLogicException(
+                            ExceptionCode.HISTORICAL_DATA_INCOMPLETE
+                    );
+                }
+
+                String employeeNumber = employee.employeeNumber();
+
+                states.put(
+                        employeeNumber,
+                        new EmployeeHistoricalState(
+                                employeeNumber,
+                                employee.hireDate(),
+                                employee.status()
+                        )
+                );
+
+                registrationDates.put(
+                        employeeNumber,
+                        employee.createdAt()
+                );
+            }
+
+            if (employees.size() < BATCH_SIZE) {
+                break;
+            }
+
+            lastEmployeeNumber = employees
+                    .get(employees.size() - 1)
+                    .employeeNumber();
         }
     }
 

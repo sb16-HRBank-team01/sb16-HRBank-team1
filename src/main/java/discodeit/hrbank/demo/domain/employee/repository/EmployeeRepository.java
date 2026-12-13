@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.employee.repository;
 
 import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,6 +17,7 @@ import java.util.stream.Stream;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection;
 import jakarta.persistence.QueryHint;
 
 @Repository
@@ -49,6 +51,23 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     long countEmployeesByStatusesAndHireDate(
             @Param("statuses") List<EmployeeStatus> statuses,
             @Param("targetDate") LocalDate targetDate
+    );
+
+    @Query("""
+            SELECT new discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection(
+                e.employeeNumber,
+                e.hireDate,
+                e.status,
+                e.createdAt
+            )
+            FROM Employee e
+            WHERE (:lastEmployeeNumber IS NULL
+                OR e.employeeNumber > :lastEmployeeNumber)
+            ORDER BY e.employeeNumber ASC
+            """)
+    List<EmployeeStatisticsProjection> findStatisticsBatch(
+            @Param("lastEmployeeNumber") String lastEmployeeNumber,
+            Pageable pageable
     );
 
     @Query("""
