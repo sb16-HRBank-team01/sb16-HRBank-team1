@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import discodeit.hrbank.demo.domain.backup.controller.api.BackupHistoryControllerApi;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
 import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
@@ -25,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/backups")
-public class BackupHistoryController implements BackupHistoryControllerDocs {
+public class BackupHistoryController implements BackupHistoryControllerApi {
     private final BackupService backupService;
     private final BackupHistoryService backupHistoryService;
 
