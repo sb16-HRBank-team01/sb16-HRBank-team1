@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -17,8 +18,11 @@ import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
 import discodeit.hrbank.demo.domain.department.service.DepartmentService;
 import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 
+@Validated
 @RestController
 @RequestMapping("/api/departments")
 @RequiredArgsConstructor
@@ -41,14 +45,12 @@ public class DepartmentController implements DepartmentApi {
         return ResponseEntity.ok(departmentService.update(id, request));
     }
 
-    @Override
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
         departmentService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    @Override
     @GetMapping
     public ResponseEntity<CursorPageResponseDto<DepartmentResponseDto>> findAll(
             @RequestParam(name = "nameOrDescription", required = false) String nameOrDescription,
@@ -59,8 +61,17 @@ public class DepartmentController implements DepartmentApi {
             @RequestParam(name = "size", required = false) Integer size
     ) {
         return ResponseEntity.ok(departmentService.findAll(
-                nameOrDescription, sortField, sortDirection,
-                cursor, idAfter, size
+                nameOrDescription,
+                sortField,
+                sortDirection,
+                cursor,
+                idAfter,
+                size
         ));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<DepartmentResponseDto> findById(@NotNull @Positive @PathVariable Long id) {
+        return ResponseEntity.ok(departmentService.findById(id));
     }
 }
