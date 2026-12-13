@@ -1,13 +1,12 @@
 package discodeit.hrbank.demo.domain.dashboard.scheduler;
 
 import discodeit.hrbank.demo.domain.dashboard.service.DashboardStatisticsService;
-import org.junit.jupiter.api.Test;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.scheduling.support.CronExpression;
-
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import org.junit.jupiter.api.Test;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.support.CronExpression;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -18,7 +17,8 @@ class DashboardStatisticsSchedulerTest {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private final DashboardStatisticsService service = mock(DashboardStatisticsService.class);
-    private final DashboardStatisticsScheduler scheduler = new DashboardStatisticsScheduler(service);
+    private final DashboardStatisticsScheduler scheduler = new DashboardStatisticsScheduler(
+            service);
 
     @Test
     void hourlyJobRefreshesToday() throws NoSuchMethodException {

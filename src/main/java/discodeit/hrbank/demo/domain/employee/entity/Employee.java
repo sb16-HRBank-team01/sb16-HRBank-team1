@@ -1,14 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.entity;
 
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Year;
-import java.util.UUID;
-
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import jakarta.persistence.Column;
@@ -24,8 +15,15 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Year;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @Table(name = "employees")
@@ -66,7 +64,8 @@ public class Employee {
     @LastModifiedDate
     private Instant updatedAt;
 
-    public Employee(String name, String email, Department department, String position, LocalDate hireDate, BinaryContent profileImage) {
+    public Employee(String name, String email, Department department, String position,
+                    LocalDate hireDate, BinaryContent profileImage) {
         this.employeeNumber = generateEmployeeNumber();
         this.name = name;
         this.email = email;
@@ -82,14 +81,8 @@ public class Employee {
         return "EMP-" + Year.now().getValue() + "-" + random;   // 예: EMP-2026-3F9A1C2B
     }
 
-    public void update(
-            String name,
-            String email,
-            Department department,
-            String position,
-            LocalDate hireDate,
-            EmployeeStatus status
-    ) {
+    public void update(String name, String email, Department department, String position,
+                       LocalDate hireDate, EmployeeStatus status) {
         if (name != null) {
             this.name = name;
         }

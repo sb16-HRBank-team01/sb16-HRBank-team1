@@ -1,15 +1,5 @@
 package discodeit.hrbank.demo.domain.backup.controller;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
 import discodeit.hrbank.demo.domain.backup.controller.api.BackupHistoryControllerApi;
 import discodeit.hrbank.demo.domain.backup.dto.BackupHistorySearchRequestDto;
 import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
@@ -22,6 +12,15 @@ import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
@@ -37,7 +36,8 @@ public class BackupHistoryController implements BackupHistoryControllerApi {
     }
 
     @GetMapping
-    public ResponseEntity<CursorPageResponseBackupDto> findAllBackupHistories(@ModelAttribute BackupHistorySearchRequestDto requestDto) {
+    public ResponseEntity<CursorPageResponseBackupDto> findAllBackupHistories(
+            @ModelAttribute BackupHistorySearchRequestDto requestDto) {
         BackupHistorySearchRequestDto request;
 
         try {
@@ -50,13 +50,14 @@ public class BackupHistoryController implements BackupHistoryControllerApi {
     }
 
     @GetMapping("/latest")
-    public ResponseEntity<?> findLatestBackup(@RequestParam(name = "status", required = false) String status) {
+    public ResponseEntity<?> findLatestBackup(
+            @RequestParam(name = "status", required = false) String status) {
         BackupHistoryStatus backupStatus;
 
         try {
-            backupStatus =
-                    status == null ? BackupHistoryStatus.COMPLETED : BackupHistoryStatus.valueOf(
-                            status);
+            backupStatus = status == null ?
+                    BackupHistoryStatus.COMPLETED :
+                    BackupHistoryStatus.valueOf(status);
         } catch (IllegalArgumentException e) {
             throw new BusinessLogicException(ExceptionCode.INVALID_REQUEST);
         }

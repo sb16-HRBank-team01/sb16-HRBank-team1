@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.history.controller;
 
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,8 +13,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.time.Instant;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,9 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:employee-trend-test;MODE=PostgreSQL",
-        "spring.sql.init.mode=never",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
+        "spring.sql.init.mode=never", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @Transactional
 class ChangeLogTypeFilterTest {
 
@@ -46,8 +43,8 @@ class ChangeLogTypeFilterTest {
 
     @Test
     void acceptsFrontendRequestWithEmptyFilters() throws Exception {
-        mvc.perform(get(PATH + "?employeeNumber=&type=ALL&memo=&ipAddress=&atFrom=&atTo="
-                        + "&sortField=at&sortDirection=desc&size=20"))
+        mvc.perform(get(PATH + "?employeeNumber=&type=ALL&memo=&ipAddress=&atFrom=&atTo=" +
+                        "&sortField=at&sortDirection=desc&size=20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content[0].type").value("DELETED"))
@@ -60,7 +57,9 @@ class ChangeLogTypeFilterTest {
     void treatsAllAndBlankLikeOmittedType(String type) throws Exception {
         String unfiltered = mvc.perform(get(PATH))
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         mvc.perform(get(PATH).param("type", type))
                 .andExpect(status().isOk())
                 .andExpect(content().string(unfiltered));
@@ -77,7 +76,8 @@ class ChangeLogTypeFilterTest {
 
     @Test
     void preservesEmployeeFilterAndCursorForTiedTimestamps() throws Exception {
-        mvc.perform(get(PATH).param("type", "ALL").param("employeeNumber", "001").param("size", "1"))
+        mvc.perform(
+                        get(PATH).param("type", "ALL").param("employeeNumber", "001").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].id").value(102))
@@ -85,8 +85,11 @@ class ChangeLogTypeFilterTest {
                 .andExpect(jsonPath("$.nextIdAfter").value(102))
                 .andExpect(jsonPath("$.hasNext").value(true));
 
-        mvc.perform(get(PATH).param("type", "ALL").param("employeeNumber", "001").param("size", "1")
-                        .param("cursor", AT).param("idAfter", "102"))
+        mvc.perform(get(PATH).param("type", "ALL")
+                        .param("employeeNumber", "001")
+                        .param("size", "1")
+                        .param("cursor", AT)
+                        .param("idAfter", "102"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].id").value(101))

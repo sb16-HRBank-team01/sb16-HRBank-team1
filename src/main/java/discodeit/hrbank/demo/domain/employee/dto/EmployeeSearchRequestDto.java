@@ -1,40 +1,17 @@
 package discodeit.hrbank.demo.domain.employee.dto;
 
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import org.springframework.data.domain.Sort;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import org.springframework.data.domain.Sort;
 
-public record EmployeeSearchRequestDto(
-        String nameOrEmail,
-        String employeeNumber,
-        String departmentName,
-        String position,
-        LocalDate hireDateFrom,
-        LocalDate hireDateTo,
-        EmployeeStatus status,
-        Long idAfter,
-        String cursor,
-        int size,
-        SortField sortField,
-        Sort.Direction sortDirection
-) {
+public record EmployeeSearchRequestDto(String nameOrEmail, String employeeNumber,
+                                       String departmentName, String position,
+                                       LocalDate hireDateFrom, LocalDate hireDateTo,
+                                       EmployeeStatus status, Long idAfter, String cursor, int size,
+                                       SortField sortField, Sort.Direction sortDirection) {
 
     private static final int MAX_PAGE_SIZE = 100;
-
-    public enum SortField {
-        NAME, HIRE_DATE, EMPLOYEE_NUMBER;
-
-        public static SortField fromFieldName(String fieldName) {
-            return switch (fieldName) {
-                case "name" -> NAME;
-                case "hireDate" -> HIRE_DATE;
-                case "employeeNumber" -> EMPLOYEE_NUMBER;
-                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다.");
-            };
-        }
-    }
 
     public EmployeeSearchRequestDto {
         validatePageSize(size);
@@ -42,14 +19,18 @@ public record EmployeeSearchRequestDto(
         validatePagination(idAfter, cursor, sortField);
     }
 
-    public static EmployeeSearchRequestDto fromSearchParameters(
-            String nameOrEmail, String employeeNumber, String departmentName, String position,
-            LocalDate hireDateFrom, LocalDate hireDateTo, String status,
-            Long idAfter, String cursor, int size, String sortField, String sortDirection
-    ) {
-        EmployeeStatus employeeStatus = (status == null || status.isBlank())
-                ? null
-                : parseStatus(status);
+    public static EmployeeSearchRequestDto fromSearchParameters(String nameOrEmail,
+                                                                String employeeNumber,
+                                                                String departmentName,
+                                                                String position,
+                                                                LocalDate hireDateFrom,
+                                                                LocalDate hireDateTo, String status,
+                                                                Long idAfter, String cursor,
+                                                                int size, String sortField,
+                                                                String sortDirection) {
+        EmployeeStatus employeeStatus = (status == null || status.isBlank()) ?
+                null :
+                parseStatus(status);
 
         SortField field = SortField.fromFieldName(sortField);
         Sort.Direction direction = Sort.Direction.fromString(sortDirection);
@@ -59,11 +40,8 @@ public record EmployeeSearchRequestDto(
             cursor = decoded.sortValue();
         }
 
-        return new EmployeeSearchRequestDto(
-                nameOrEmail, employeeNumber, departmentName, position,
-                hireDateFrom, hireDateTo, employeeStatus,
-                idAfter, cursor, size, field, direction
-        );
+        return new EmployeeSearchRequestDto(nameOrEmail, employeeNumber, departmentName, position,
+                hireDateFrom, hireDateTo, employeeStatus, idAfter, cursor, size, field, direction);
     }
 
     private static EmployeeStatus parseStatus(String status) {
@@ -104,6 +82,19 @@ public record EmployeeSearchRequestDto(
 
     public boolean isAscending() {
         return sortDirection.isAscending();
+    }
+
+    public enum SortField {
+        NAME, HIRE_DATE, EMPLOYEE_NUMBER;
+
+        public static SortField fromFieldName(String fieldName) {
+            return switch (fieldName) {
+                case "name" -> NAME;
+                case "hireDate" -> HIRE_DATE;
+                case "employeeNumber" -> EMPLOYEE_NUMBER;
+                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다.");
+            };
+        }
     }
 
 }

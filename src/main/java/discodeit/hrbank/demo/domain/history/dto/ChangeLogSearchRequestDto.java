@@ -1,28 +1,17 @@
 package discodeit.hrbank.demo.domain.history.dto;
 
+import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
-import org.springframework.data.domain.Sort;
-
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
+import org.springframework.data.domain.Sort;
 
-import discodeit.hrbank.demo.domain.history.entity.ChangeType;
-
-public record ChangeLogSearchRequestDto(
-        String employeeNumber,
-        ChangeType type,
-        String memo,
-        String ipAddress,
-        Instant atFrom,
-        Instant atTo,
-        Long idAfter,
-        String cursor,
-        int size,
-        SortField sortField,
-        Sort.Direction sortDirection
-) {
+public record ChangeLogSearchRequestDto(String employeeNumber, ChangeType type, String memo,
+                                        String ipAddress, Instant atFrom, Instant atTo,
+                                        Long idAfter, String cursor, int size, SortField sortField,
+                                        Sort.Direction sortDirection) {
     private static final int MAX_PAGE_SIZE = 100;
 
     public ChangeLogSearchRequestDto {
@@ -31,32 +20,15 @@ public record ChangeLogSearchRequestDto(
         validatePagination(idAfter, cursor, sortField);
     }
 
-    public static ChangeLogSearchRequestDto fromSearchParameters(
-            String employeeNumber,
-            String type,
-            String memo,
-            String ipAddress,
-            Instant atFrom,
-            Instant atTo,
-            Long idAfter,
-            String cursor,
-            int size,
-            String sortField,
-            String sortDirection
-    ) {
-        return new ChangeLogSearchRequestDto(
-                employeeNumber,
-                parseChangeType(type),
-                memo,
-                ipAddress,
-                atFrom,
-                atTo,
-                idAfter,
-                cursor,
-                size,
-                SortField.fromFieldName(sortField),
-                parseSortDirection(sortDirection)
-        );
+    public static ChangeLogSearchRequestDto fromSearchParameters(String employeeNumber, String type,
+                                                                 String memo, String ipAddress,
+                                                                 Instant atFrom, Instant atTo,
+                                                                 Long idAfter, String cursor,
+                                                                 int size, String sortField,
+                                                                 String sortDirection) {
+        return new ChangeLogSearchRequestDto(employeeNumber, parseChangeType(type), memo, ipAddress,
+                atFrom, atTo, idAfter, cursor, size, SortField.fromFieldName(sortField),
+                parseSortDirection(sortDirection));
     }
 
     private static ChangeType parseChangeType(String type) {
@@ -74,8 +46,7 @@ public record ChangeLogSearchRequestDto(
         try {
             return Sort.Direction.fromString(sortDirection);
         } catch (IllegalArgumentException e) {
-            throw new BusinessLogicException(
-                    ExceptionCode.CHANGE_LOG_INVALID_SORT_DIRECTION,
+            throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_SORT_DIRECTION,
                     "지원하지 않는 정렬 방향입니다: " + sortDirection, e);
         }
     }
@@ -109,13 +80,11 @@ public record ChangeLogSearchRequestDto(
             try {
                 Instant.parse(cursor);
             } catch (DateTimeParseException e) {
-                throw new BusinessLogicException(
-                        ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
+                throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
                         "정렬 필드(at)에 맞지 않는 cursor 형식입니다.", e);
             }
         } else if (cursor.isBlank()) {
-            throw new BusinessLogicException(
-                    ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
+            throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
                     "정렬 필드(ipAddress)에 맞지 않는 cursor 형식입니다.", null);
         }
     }
@@ -125,8 +94,7 @@ public record ChangeLogSearchRequestDto(
     }
 
     public enum SortField {
-        AT,
-        IP_ADDRESS;
+        AT, IP_ADDRESS;
 
         public static SortField fromFieldName(String fieldName) {
             return switch (fieldName) {
@@ -134,9 +102,7 @@ public record ChangeLogSearchRequestDto(
                 case "ipAddress" -> IP_ADDRESS;
                 default -> throw new BusinessLogicException(
                         ExceptionCode.CHANGE_LOG_INVALID_SORT_FIELD,
-                        "지원하지 않는 정렬 필드입니다: " + fieldName,
-                        null
-                );
+                        "지원하지 않는 정렬 필드입니다: " + fieldName, null);
             };
         }
     }

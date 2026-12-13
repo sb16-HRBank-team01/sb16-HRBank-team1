@@ -1,7 +1,5 @@
 package discodeit.hrbank.demo.domain.backup.entity;
 
-import java.time.Instant;
-
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -43,7 +42,8 @@ public class BackupHistory {
     @JoinColumn(name = "file_id")
     private BinaryContent file;
 
-    public BackupHistory(String worker, Instant startedAt, Instant endedAt, BackupHistoryStatus status) {
+    public BackupHistory(String worker, Instant startedAt, Instant endedAt,
+                         BackupHistoryStatus status) {
         this.worker = worker;
         this.startedAt = startedAt;
         this.endedAt = endedAt;

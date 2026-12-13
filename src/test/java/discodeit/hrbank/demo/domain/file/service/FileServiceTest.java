@@ -48,24 +48,15 @@ class FileServiceTest {
 
     @BeforeEach
     void setUp() {
-        validatorFactory =
-                Validation.buildDefaultValidatorFactory();
+        validatorFactory = Validation.buildDefaultValidatorFactory();
 
-        fileService = new FileService(
-                binaryContentRepository,
-                fileStorage,
-                validatorFactory.getValidator()
-        );
+        fileService = new FileService(binaryContentRepository, fileStorage,
+                validatorFactory.getValidator());
 
-        request = new FileSaveRequestDto(
-                "test.txt",
-                "text/plain",
-                new byte[]{1, 2, 3}
-        );
+        request = new FileSaveRequestDto("test.txt", "text/plain", new byte[]{1, 2, 3});
 
         TransactionSynchronizationManager.initSynchronization();
-        TransactionSynchronizationManager
-                .setActualTransactionActive(true);
+        TransactionSynchronizationManager.setActualTransactionActive(true);
     }
 
     @AfterEach
@@ -81,28 +72,20 @@ class FileServiceTest {
     @DisplayName("파일 저장에 성공한다")
     void saveSuccess() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenReturn("storage-path");
+        when(fileStorage.save(request.data())).thenReturn("storage-path");
 
-        when(binaryContentRepository.saveAndFlush(
-                any(BinaryContent.class)
-        )).thenAnswer(invocation ->
-                invocation.getArgument(0)
-        );
+        when(binaryContentRepository.saveAndFlush(any(BinaryContent.class))).thenAnswer(
+                invocation -> invocation.getArgument(0));
 
         // When
-        FileSaveResponseDto response =
-                fileService.save(request);
+        FileSaveResponseDto response = fileService.save(request);
 
         // Then
-        assertThat(response.fileName())
-                .isEqualTo("test.txt");
+        assertThat(response.fileName()).isEqualTo("test.txt");
 
-        assertThat(response.fileType())
-                .isEqualTo("text/plain");
+        assertThat(response.fileType()).isEqualTo("text/plain");
 
-        assertThat(response.size())
-                .isEqualTo(3L);
+        assertThat(response.size()).isEqualTo(3L);
 
         verify(fileStorage).save(request.data());
     }
@@ -111,70 +94,52 @@ class FileServiceTest {
     @DisplayName("파일 메타데이터를 저장한다")
     void saveMetadata() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenReturn("storage-path");
+        when(fileStorage.save(request.data())).thenReturn("storage-path");
 
-        when(binaryContentRepository.saveAndFlush(
-                any(BinaryContent.class)
-        )).thenAnswer(invocation ->
-                invocation.getArgument(0)
-        );
+        when(binaryContentRepository.saveAndFlush(any(BinaryContent.class))).thenAnswer(
+                invocation -> invocation.getArgument(0));
 
         // When
         fileService.save(request);
 
         // Then
-        ArgumentCaptor<BinaryContent> captor =
-                ArgumentCaptor.forClass(BinaryContent.class);
+        ArgumentCaptor<BinaryContent> captor = ArgumentCaptor.forClass(BinaryContent.class);
 
-        verify(binaryContentRepository)
-                .saveAndFlush(captor.capture());
+        verify(binaryContentRepository).saveAndFlush(captor.capture());
 
         BinaryContent savedContent = captor.getValue();
 
-        assertThat(savedContent.getFileName())
-                .isEqualTo("test.txt");
+        assertThat(savedContent.getFileName()).isEqualTo("test.txt");
 
-        assertThat(savedContent.getFileType())
-                .isEqualTo("text/plain");
+        assertThat(savedContent.getFileType()).isEqualTo("text/plain");
 
-        assertThat(savedContent.getSize())
-                .isEqualTo(3L);
+        assertThat(savedContent.getSize()).isEqualTo(3L);
 
-        assertThat(savedContent.getStoragePath())
-                .isEqualTo("storage-path");
+        assertThat(savedContent.getStoragePath()).isEqualTo("storage-path");
     }
 
     @Test
     @DisplayName("동일한 파일명도 개별적으로 저장한다")
     void saveSameFileName() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenReturn("first-path", "second-path");
+        when(fileStorage.save(request.data())).thenReturn("first-path", "second-path");
 
-        when(binaryContentRepository.saveAndFlush(
-                any(BinaryContent.class)
-        )).thenAnswer(invocation ->
-                invocation.getArgument(0)
-        );
+        when(binaryContentRepository.saveAndFlush(any(BinaryContent.class))).thenAnswer(
+                invocation -> invocation.getArgument(0));
 
         // When
         fileService.save(request);
         fileService.save(request);
 
         // Then
-        ArgumentCaptor<BinaryContent> captor =
-                ArgumentCaptor.forClass(BinaryContent.class);
+        ArgumentCaptor<BinaryContent> captor = ArgumentCaptor.forClass(BinaryContent.class);
 
-        verify(binaryContentRepository, times(2))
-                .saveAndFlush(captor.capture());
+        verify(binaryContentRepository, times(2)).saveAndFlush(captor.capture());
 
-        assertThat(captor.getAllValues())
-                .extracting(BinaryContent::getFileName)
+        assertThat(captor.getAllValues()).extracting(BinaryContent::getFileName)
                 .containsExactly("test.txt", "test.txt");
 
-        assertThat(captor.getAllValues())
-                .extracting(BinaryContent::getStoragePath)
+        assertThat(captor.getAllValues()).extracting(BinaryContent::getStoragePath)
                 .containsExactly("first-path", "second-path");
     }
 
@@ -182,139 +147,84 @@ class FileServiceTest {
     @DisplayName("잘못된 파일명이면 예외가 발생한다")
     void invalidFileName() {
         // Given
-        FileSaveRequestDto invalidRequest =
-                new FileSaveRequestDto(
-                        "../test.txt",
-                        "text/plain",
-                        new byte[]{1}
-                );
+        FileSaveRequestDto invalidRequest = new FileSaveRequestDto("../test.txt", "text/plain",
+                new byte[]{1});
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(invalidRequest)
-        ).isInstanceOfSatisfying(
-                BusinessLogicException.class,
-                exception -> {
-                    assertThat(exception.getExceptionCode())
-                            .isEqualTo(ExceptionCode.INVALID_FILE_NAME);
-                    assertThat(exception.getDetails())
-                            .isNull();
-                }
-        ).hasMessage("유효하지 않은 파일명입니다.");
+        assertThatThrownBy(() -> fileService.save(invalidRequest)).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.INVALID_FILE_NAME);
+                    assertThat(exception.getDetails()).isNull();
+                }).hasMessage("유효하지 않은 파일명입니다.");
 
-        verifyNoInteractions(
-                fileStorage,
-                binaryContentRepository
-        );
+        verifyNoInteractions(fileStorage, binaryContentRepository);
     }
 
     @Test
     @DisplayName("파일명이 255자를 초과하면 예외가 발생한다")
     void fileNameTooLong() {
         // Given
-        FileSaveRequestDto invalidRequest =
-                new FileSaveRequestDto(
-                        "a".repeat(256),
-                        "text/plain",
-                        new byte[]{1}
-                );
+        FileSaveRequestDto invalidRequest = new FileSaveRequestDto("a".repeat(256), "text/plain",
+                new byte[]{1});
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(invalidRequest)
-        ).isInstanceOfSatisfying(
-                BusinessLogicException.class,
-                exception -> {
-                    assertThat(exception.getExceptionCode())
-                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
-                    assertThat(exception.getDetails())
-                            .isNotBlank();
-                }
-        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
+        assertThatThrownBy(() -> fileService.save(invalidRequest)).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails()).isNotBlank();
+                }).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
-        verifyNoInteractions(
-                fileStorage,
-                binaryContentRepository
-        );
+        verifyNoInteractions(fileStorage, binaryContentRepository);
     }
 
     @Test
     @DisplayName("파일 유형이 비어 있으면 예외가 발생한다")
     void invalidFileType() {
         // Given
-        FileSaveRequestDto invalidRequest =
-                new FileSaveRequestDto(
-                        "test.txt",
-                        "",
-                        new byte[]{1}
-                );
+        FileSaveRequestDto invalidRequest = new FileSaveRequestDto("test.txt", "", new byte[]{1});
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(invalidRequest)
-        ).isInstanceOfSatisfying(
-                BusinessLogicException.class,
-                exception -> {
-                    assertThat(exception.getExceptionCode())
-                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
-                    assertThat(exception.getDetails())
-                            .isNotBlank();
-                }
-        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
+        assertThatThrownBy(() -> fileService.save(invalidRequest)).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails()).isNotBlank();
+                }).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
-        verifyNoInteractions(
-                fileStorage,
-                binaryContentRepository
-        );
+        verifyNoInteractions(fileStorage, binaryContentRepository);
     }
 
     @Test
     @DisplayName("파일 데이터가 null이면 예외가 발생한다")
     void nullFileData() {
         // Given
-        FileSaveRequestDto invalidRequest =
-                new FileSaveRequestDto(
-                        "test.txt",
-                        "text/plain",
-                        null
-                );
+        FileSaveRequestDto invalidRequest = new FileSaveRequestDto("test.txt", "text/plain", null);
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(invalidRequest)
-        ).isInstanceOfSatisfying(
-                BusinessLogicException.class,
-                exception -> {
-                    assertThat(exception.getExceptionCode())
-                            .isEqualTo(ExceptionCode.INVALID_FILE_REQUEST);
-                    assertThat(exception.getDetails())
-                            .isNotBlank();
-                }
-        ).hasMessage("유효하지 않은 파일 저장 요청입니다.");
+        assertThatThrownBy(() -> fileService.save(invalidRequest)).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.INVALID_FILE_REQUEST);
+                    assertThat(exception.getDetails()).isNotBlank();
+                }).hasMessage("유효하지 않은 파일 저장 요청입니다.");
 
-        verifyNoInteractions(
-                fileStorage,
-                binaryContentRepository
-        );
+        verifyNoInteractions(fileStorage, binaryContentRepository);
     }
 
     @Test
     @DisplayName("실제 파일 저장 실패 시 DB에 저장하지 않는다")
     void fileStorageFailure() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenThrow(new BusinessLogicException(
-                        ExceptionCode.FILE_SAVE_FAILED
-                ));
+        when(fileStorage.save(request.data())).thenThrow(
+                new BusinessLogicException(ExceptionCode.FILE_SAVE_FAILED));
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(request)
-        ).isInstanceOfSatisfying(
+        assertThatThrownBy(() -> fileService.save(request)).isInstanceOfSatisfying(
                 BusinessLogicException.class,
-                exception -> assertThat(exception.getExceptionCode())
-                        .isEqualTo(ExceptionCode.FILE_SAVE_FAILED)
-        ).hasMessage("파일 저장에 실패했습니다.");
+                exception -> assertThat(exception.getExceptionCode()).isEqualTo(
+                        ExceptionCode.FILE_SAVE_FAILED)).hasMessage("파일 저장에 실패했습니다.");
 
         verifyNoInteractions(binaryContentRepository);
     }
@@ -323,52 +233,34 @@ class FileServiceTest {
     @DisplayName("트랜잭션이 없으면 파일을 저장하지 않는다")
     void noTransaction() {
         // Given
-        TransactionSynchronizationManager
-                .setActualTransactionActive(false);
+        TransactionSynchronizationManager.setActualTransactionActive(false);
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.save(request)
-        ).isInstanceOfSatisfying(
-                BusinessLogicException.class,
-                exception -> assertThat(exception.getExceptionCode())
-                        .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
-        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
+        assertThatThrownBy(() -> fileService.save(request)).isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode()).isEqualTo(
+                                ExceptionCode.FILE_TRANSACTION_REQUIRED))
+                .hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
-        verifyNoInteractions(
-                fileStorage,
-                binaryContentRepository
-        );
+        verifyNoInteractions(fileStorage, binaryContentRepository);
     }
 
     @Test
     @DisplayName("DB 저장 실패 후 롤백되면 실제 파일을 정리한다")
     void databaseSaveFailure() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenReturn("storage-path");
+        when(fileStorage.save(request.data())).thenReturn("storage-path");
 
-        when(binaryContentRepository.saveAndFlush(
-                any(BinaryContent.class)
-        )).thenThrow(new DataIntegrityViolationException(
-                "DB 저장 실패"
-        ));
+        when(binaryContentRepository.saveAndFlush(any(BinaryContent.class))).thenThrow(
+                new DataIntegrityViolationException("DB 저장 실패"));
 
         // When
-        assertThatThrownBy(
-                () -> fileService.save(request)
-        ).isInstanceOf(
-                DataIntegrityViolationException.class
-        );
+        assertThatThrownBy(() -> fileService.save(request)).isInstanceOf(
+                DataIntegrityViolationException.class);
 
-        TransactionSynchronizationManager
-                .getSynchronizations()
-                .forEach(synchronization ->
-                        synchronization.afterCompletion(
-                                TransactionSynchronization
-                                        .STATUS_ROLLED_BACK
-                        )
-                );
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(synchronization -> synchronization.afterCompletion(
+                        TransactionSynchronization.STATUS_ROLLED_BACK));
 
         // Then
         verify(fileStorage).delete("storage-path");
@@ -378,26 +270,17 @@ class FileServiceTest {
     @DisplayName("트랜잭션 커밋 시 저장된 파일을 유지한다")
     void keepFileAfterCommit() {
         // Given
-        when(fileStorage.save(request.data()))
-                .thenReturn("storage-path");
+        when(fileStorage.save(request.data())).thenReturn("storage-path");
 
-        when(binaryContentRepository.saveAndFlush(
-                any(BinaryContent.class)
-        )).thenAnswer(invocation ->
-                invocation.getArgument(0)
-        );
+        when(binaryContentRepository.saveAndFlush(any(BinaryContent.class))).thenAnswer(
+                invocation -> invocation.getArgument(0));
 
         // When
         fileService.save(request);
 
-        TransactionSynchronizationManager
-                .getSynchronizations()
-                .forEach(synchronization ->
-                        synchronization.afterCompletion(
-                                TransactionSynchronization
-                                        .STATUS_COMMITTED
-                        )
-                );
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(synchronization -> synchronization.afterCompletion(
+                        TransactionSynchronization.STATUS_COMMITTED));
 
         // Then
         verify(fileStorage, never()).delete(anyString());

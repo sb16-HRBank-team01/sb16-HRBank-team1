@@ -6,29 +6,26 @@ import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepo
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
+import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
 import discodeit.hrbank.demo.domain.history.entity.ChangeType;
+import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
 import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
 import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:dashboard-trend-test;MODE=PostgreSQL",
-        "spring.sql.init.mode=never",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
+        "spring.sql.init.mode=never", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @Transactional
 class DashboardStatisticsIntegrationTest {
 
@@ -54,18 +51,19 @@ class DashboardStatisticsIntegrationTest {
     void backdatedHireChangesStoredMonthEndsAndSurvivesRestart() {
         LocalDate month = today.withDayOfMonth(1).minusMonths(3);
         long id = createEmployee(month);
-        assertThat(dashboard.getEmployeeTrend(month, today, "month"))
-                .extracting(EmployeeTrendDto::count).containsExactly(1L, 1L, 1L, 1L);
+        assertThat(dashboard.getEmployeeTrend(month, today, "month")).extracting(
+                EmployeeTrendDto::count).containsExactly(1L, 1L, 1L, 1L);
         assertThat(countOn(month.minusDays(1))).isZero();
         assertThat(countOn(month)).isOne();
 
         correctHireDate(id, month.plusMonths(2), null);
-        assertThat(dashboard.getEmployeeTrend(month, today, "month"))
-                .extracting(EmployeeTrendDto::count).containsExactly(0L, 0L, 1L, 1L);
+        assertThat(dashboard.getEmployeeTrend(month, today, "month")).extracting(
+                EmployeeTrendDto::count).containsExactly(0L, 0L, 1L, 1L);
         correctHireDate(id, month.plusMonths(1), EmployeeStatus.RESIGNED);
         var trend = dashboard.getEmployeeTrend(month, today, "month");
         assertThat(trend).extracting(EmployeeTrendDto::count).containsExactly(0L, 1L, 1L, 0L);
-        assertThat(repository.findByStatisticsDate(month.plusMonths(1)).orElseThrow()
+        assertThat(repository.findByStatisticsDate(month.plusMonths(1))
+                .orElseThrow()
                 .getActiveEmployees()).isEqualTo(1L);
 
         statistics.initializeStatistics(month.minusDays(1), today);
@@ -86,20 +84,23 @@ class DashboardStatisticsIntegrationTest {
 
         correctHireDate(id, today, null);
         assertThat(countOn(first)).isZero();
-        assertThat(repository.findByStatisticsDate(resignation).orElseThrow().getResignedEmployees())
-                .isZero();
+        assertThat(repository.findByStatisticsDate(resignation)
+                .orElseThrow()
+                .getResignedEmployees()).isZero();
 
         correctHireDate(id, first, null);
         assertThat(countOn(first)).isOne();
         assertThat(countOn(resignation.minusDays(1))).isOne();
         assertThat(countOn(resignation)).isZero();
-        assertThat(repository.findByStatisticsDate(resignation).orElseThrow().getResignedEmployees())
-                .isEqualTo(1L);
+        assertThat(repository.findByStatisticsDate(resignation)
+                .orElseThrow()
+                .getResignedEmployees()).isEqualTo(1L);
     }
 
     private void moveHistoryTo(ChangeType type, LocalDate date) {
         em.flush();
-        em.createQuery("update EmployeeChangeHistory h set h.createdAt = :time where h.type = :type")
+        em.createQuery(
+                        "update EmployeeChangeHistory h set h.createdAt = :time where h.type = :type")
                 .setParameter("time", date.atStartOfDay(SEOUL).toInstant())
                 .setParameter("type", type)
                 .executeUpdate();
@@ -123,16 +124,17 @@ class DashboardStatisticsIntegrationTest {
     private long createEmployee(LocalDate hireDate) {
         Department department = new Department("개발팀", "개발", today.minusYears(2));
         em.persist(department);
-        var request = new EmployeeCreateRequestDto("김직원", "employee@test.com",
-                department.getId(), "개발자", hireDate, null);
+        var request = new EmployeeCreateRequestDto("김직원", "employee@test.com", department.getId(),
+                "개발자", hireDate, null);
         long id = employees.create(request, null, "127.0.0.1").id();
         flushAndClear();
         return id;
     }
 
     private void correctHireDate(long id, LocalDate date, EmployeeStatus status) {
-        employees.update(id, new EmployeeUpdateRequestDto(null, null, null, null, date, status, null),
-                null, "127.0.0.1");
+        employees.update(id,
+                new EmployeeUpdateRequestDto(null, null, null, null, date, status, null), null,
+                "127.0.0.1");
         flushAndClear();
     }
 
@@ -177,13 +179,14 @@ class DashboardStatisticsIntegrationTest {
         DashboardStatistics restored = repository.findByStatisticsDate(last).orElseThrow();
         assertThat(restored.getTotalEmployees()).isEqualTo(1L);
         assertThat(restored.getTotalDepartments()).isEqualTo(7L);
-        assertThat(repository.findByStatisticsDate(yesterday).orElseThrow().getActiveEmployees())
-                .isEqualTo(1L);
+        assertThat(repository.findByStatisticsDate(yesterday)
+                .orElseThrow()
+                .getActiveEmployees()).isEqualTo(1L);
         assertThat(todayTrend()).isEqualTo(new EmployeeTrendDto(today, 0, -1, -100.0));
         assertThat(statistics.initializeStatistics(last, today)).isZero();
         flushAndClear();
-        assertThat(repository.findByStatisticsDateBetweenOrderByStatisticsDateAsc(last, today))
-                .hasSize(3);
+        assertThat(repository.findByStatisticsDateBetweenOrderByStatisticsDateAsc(last,
+                today)).hasSize(3);
     }
 
     @Test
@@ -200,8 +203,8 @@ class DashboardStatisticsIntegrationTest {
     private Employee registerEmployee(LocalDate hireDate) {
         Department department = new Department("개발팀", "개발", hireDate.minusYears(1));
         em.persist(department);
-        Employee employee = new Employee("김직원", "employee@test.com", department,
-                "개발자", hireDate, null);
+        Employee employee = new Employee("김직원", "employee@test.com", department, "개발자", hireDate,
+                null);
         em.persist(employee);
         return employee;
     }

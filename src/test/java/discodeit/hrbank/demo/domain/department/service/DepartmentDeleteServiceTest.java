@@ -5,15 +5,14 @@ import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import java.time.LocalDate;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDate;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -41,17 +40,11 @@ class DepartmentDeleteServiceTest {
         // Given: 소속 직원이 없는 부서
         Long id = 1L;
 
-        Department department = new Department(
-                "개발팀",
-                "개발 업무 담당",
-                LocalDate.of(2026, 12, 10)
-        );
+        Department department = new Department("개발팀", "개발 업무 담당", LocalDate.of(2026, 12, 10));
 
-        when(departmentRepository.findById(id))
-                .thenReturn(Optional.of(department));
+        when(departmentRepository.findById(id)).thenReturn(Optional.of(department));
 
-        when(departmentRepository.countEmployeesByDepartmentId(id))
-                .thenReturn(0L);
+        when(departmentRepository.countEmployeesByDepartmentId(id)).thenReturn(0L);
 
         // When: 부서 삭제 요청
         departmentService.delete(id);
@@ -68,34 +61,20 @@ class DepartmentDeleteServiceTest {
         // Given: 소속 직원이 존재하는 부서
         Long id = 1L;
 
-        Department department = new Department(
-                "개발팀",
-                "개발 업무 담당",
-                LocalDate.of(2026, 12, 10)
-        );
+        Department department = new Department("개발팀", "개발 업무 담당", LocalDate.of(2026, 12, 10));
 
-        when(departmentRepository.findById(id))
-                .thenReturn(Optional.of(department));
+        when(departmentRepository.findById(id)).thenReturn(Optional.of(department));
 
-        when(departmentRepository.countEmployeesByDepartmentId(id))
-                .thenReturn(1L);
+        when(departmentRepository.countEmployeesByDepartmentId(id)).thenReturn(1L);
 
         // When: 부서 삭제 요청
-        BusinessLogicException exception = assertThrows(
-                BusinessLogicException.class,
-                () -> departmentService.delete(id)
-        );
+        BusinessLogicException exception = assertThrows(BusinessLogicException.class,
+                () -> departmentService.delete(id));
 
         // Then: 예외 코드, 메시지 및 삭제 방지 확인
-        assertEquals(
-                ExceptionCode.DEPARTMENT_HAS_EMPLOYEES,
-                exception.getExceptionCode()
-        );
+        assertEquals(ExceptionCode.DEPARTMENT_HAS_EMPLOYEES, exception.getExceptionCode());
 
-        assertEquals(
-                "소속 직원이 존재하는 부서는 삭제할 수 없습니다.",
-                exception.getMessage()
-        );
+        assertEquals("소속 직원이 존재하는 부서는 삭제할 수 없습니다.", exception.getMessage());
 
         verify(departmentRepository).findById(id);
         verify(departmentRepository).countEmployeesByDepartmentId(id);
@@ -108,29 +87,19 @@ class DepartmentDeleteServiceTest {
         // Given: 존재하지 않는 부서 ID
         Long id = 999L;
 
-        when(departmentRepository.findById(id))
-                .thenReturn(Optional.empty());
+        when(departmentRepository.findById(id)).thenReturn(Optional.empty());
 
         // When: 존재하지 않는 부서 삭제 요청
-        BusinessLogicException exception = assertThrows(
-                BusinessLogicException.class,
-                () -> departmentService.delete(id)
-        );
+        BusinessLogicException exception = assertThrows(BusinessLogicException.class,
+                () -> departmentService.delete(id));
 
         // Then: 예외 코드, 메시지 및 불필요한 호출 방지 확인
-        assertEquals(
-                ExceptionCode.DEPARTMENT_NOT_FOUND,
-                exception.getExceptionCode()
-        );
+        assertEquals(ExceptionCode.DEPARTMENT_NOT_FOUND, exception.getExceptionCode());
 
-        assertEquals(
-                "존재하지 않는 부서입니다.",
-                exception.getMessage()
-        );
+        assertEquals("존재하지 않는 부서입니다.", exception.getMessage());
 
         verify(departmentRepository).findById(id);
-        verify(departmentRepository, never())
-                .countEmployeesByDepartmentId(anyLong());
+        verify(departmentRepository, never()).countEmployeesByDepartmentId(anyLong());
 
         verify(departmentRepository, never()).delete(any(Department.class));
     }

@@ -5,6 +5,8 @@ import discodeit.hrbank.demo.domain.file.service.FileService;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import discodeit.hrbank.demo.global.exception.GlobalExceptionHandler;
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,9 +22,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.io.IOException;
-import java.nio.file.NoSuchFileException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -50,8 +49,7 @@ class FileControllerTest {
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders
-                .standaloneSetup(fileController)
+        mockMvc = MockMvcBuilders.standaloneSetup(fileController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -77,25 +75,20 @@ class FileControllerTest {
         mockDownload("test.txt", "text/plain");
 
         // When
-        MvcResult result = mockMvc.perform(
-                        get("/api/files/{fileId}/download", fileId))
+        MvcResult result = mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String header = result.getResponse()
-                .getHeader(HttpHeaders.CONTENT_DISPOSITION);
+        String header = result.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
 
         // Then
         assertThat(header).isNotNull();
 
-        ContentDisposition disposition =
-                ContentDisposition.parse(header);
+        ContentDisposition disposition = ContentDisposition.parse(header);
 
-        assertThat(disposition.getType())
-                .isEqualTo("attachment");
+        assertThat(disposition.getType()).isEqualTo("attachment");
 
-        assertThat(disposition.getFilename())
-                .isEqualTo("test.txt");
+        assertThat(disposition.getFilename()).isEqualTo("test.txt");
     }
 
     @Test
@@ -105,20 +98,16 @@ class FileControllerTest {
         mockDownload("직원정보.csv", "text/csv");
 
         // When
-        MvcResult result = mockMvc.perform(
-                        get("/api/files/{fileId}/download", fileId))
+        MvcResult result = mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
                 .andReturn();
 
-        String header = result.getResponse()
-                .getHeader(HttpHeaders.CONTENT_DISPOSITION);
+        String header = result.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION);
 
         // Then
         assertThat(header).isNotNull();
 
-        assertThat(ContentDisposition.parse(header)
-                .getFilename())
-                .isEqualTo("직원정보.csv");
+        assertThat(ContentDisposition.parse(header).getFilename()).isEqualTo("직원정보.csv");
     }
 
     @Test
@@ -130,8 +119,7 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
-                .andExpect(content()
-                        .contentType(MediaType.IMAGE_PNG));
+                .andExpect(content().contentType(MediaType.IMAGE_PNG));
     }
 
     @Test
@@ -143,10 +131,8 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
-                .andExpect(header().string(
-                        HttpHeaders.CONTENT_LENGTH,
-                        String.valueOf(data.length)
-                ));
+                .andExpect(
+                        header().string(HttpHeaders.CONTENT_LENGTH, String.valueOf(data.length)));
     }
 
     @Test
@@ -158,9 +144,7 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(
-                        MediaType.APPLICATION_OCTET_STREAM
-                ));
+                .andExpect(content().contentType(MediaType.APPLICATION_OCTET_STREAM));
     }
 
     @Test
@@ -169,13 +153,10 @@ class FileControllerTest {
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", "abc"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("요청 파라미터 형식이 올바르지 않습니다."))
+                .andExpect(jsonPath("$.message").value("요청 파라미터 형식이 올바르지 않습니다."))
                 .andExpect(jsonPath("$.details").value("fileId"));
 
         verifyNoInteractions(fileService);
@@ -187,22 +168,16 @@ class FileControllerTest {
         // Given
         Long invalidFileId = 0L;
 
-        when(fileService.download(invalidFileId))
-                .thenThrow(new BusinessLogicException(
-                        ExceptionCode.INVALID_FILE_ID
-                ));
+        when(fileService.download(invalidFileId)).thenThrow(
+                new BusinessLogicException(ExceptionCode.INVALID_FILE_ID));
 
         // When & Then
-        mockMvc.perform(
-                        get("/api/files/{fileId}/download", invalidFileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", invalidFileId))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("유효하지 않은 파일 ID입니다."))
+                .andExpect(jsonPath("$.message").value("유효하지 않은 파일 ID입니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(invalidFileId);
@@ -214,26 +189,18 @@ class FileControllerTest {
         // Given
         Long nonexistentFileId = 999L;
 
-        when(fileService.download(nonexistentFileId))
-                .thenThrow(new BusinessLogicException(
-                        ExceptionCode.FILE_NOT_FOUND,
-                        "fileId: " + nonexistentFileId,
-                        null
-                ));
+        when(fileService.download(nonexistentFileId)).thenThrow(
+                new BusinessLogicException(ExceptionCode.FILE_NOT_FOUND,
+                        "fileId: " + nonexistentFileId, null));
 
         // When & Then
-        mockMvc.perform(
-                        get("/api/files/{fileId}/download", nonexistentFileId))
+        mockMvc.perform(get("/api/files/{fileId}/download", nonexistentFileId))
                 .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message")
-                        .value("파일을 찾을 수 없습니다."))
-                .andExpect(jsonPath("$.details")
-                        .value("fileId: " + nonexistentFileId));
+                .andExpect(jsonPath("$.message").value("파일을 찾을 수 없습니다."))
+                .andExpect(jsonPath("$.details").value("fileId: " + nonexistentFileId));
 
         verify(fileService).download(nonexistentFileId);
     }
@@ -242,22 +209,17 @@ class FileControllerTest {
     @DisplayName("실제 저장 파일이 없으면 500 응답을 반환한다")
     void downloadMissingStoredFile() throws Exception {
         // Given
-        when(fileService.download(fileId))
-                .thenThrow(new BusinessLogicException(
-                        ExceptionCode.STORED_FILE_NOT_FOUND,
-                        new NoSuchFileException("missing-file")
-                ));
+        when(fileService.download(fileId)).thenThrow(
+                new BusinessLogicException(ExceptionCode.STORED_FILE_NOT_FOUND,
+                        new NoSuchFileException("missing-file")));
 
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message")
-                        .value("저장된 파일을 찾을 수 없습니다."))
+                .andExpect(jsonPath("$.message").value("저장된 파일을 찾을 수 없습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(fileId);
@@ -267,80 +229,50 @@ class FileControllerTest {
     @DisplayName("파일 읽기 실패 시 내부 정보가 제외된 500 응답을 반환한다")
     void downloadReadFailure() throws Exception {
         // Given
-        when(fileService.download(fileId))
-                .thenThrow(new BusinessLogicException(
-                        ExceptionCode.FILE_READ_FAILED,
-                        "내부 저장소 정보",
-                        new IOException("파일 읽기 실패")
-                ));
+        when(fileService.download(fileId)).thenThrow(
+                new BusinessLogicException(ExceptionCode.FILE_READ_FAILED, "내부 저장소 정보",
+                        new IOException("파일 읽기 실패")));
 
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message")
-                        .value("파일을 읽는 데 실패했습니다."))
+                .andExpect(jsonPath("$.message").value("파일을 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(fileId);
     }
 
     @ParameterizedTest
-    @EnumSource(
-            value = ExceptionCode.class,
-            names = {
-                    "FILE_TRANSACTION_REQUIRED",
-                    "INVALID_TRASH_STORAGE_PATH",
-                    "INVALID_FILE_STORAGE_PATH",
-                    "FORBIDDEN_FILE_STORAGE_PATH"
-            }
-    )
+    @EnumSource(value = ExceptionCode.class, names = {"FILE_TRANSACTION_REQUIRED",
+            "INVALID_TRASH_STORAGE_PATH", "INVALID_FILE_STORAGE_PATH",
+            "FORBIDDEN_FILE_STORAGE_PATH"})
     @DisplayName("파일 관리 서버 내부 예외는 500 응답을 반환한다")
-    void fileInternalServerError(ExceptionCode exceptionCode)
-            throws Exception {
+    void fileInternalServerError(ExceptionCode exceptionCode) throws Exception {
 
         // Given
-        when(fileService.download(fileId))
-                .thenThrow(new BusinessLogicException(
-                        exceptionCode,
-                        "내부 저장소 정보",
-                        null
-                ));
+        when(fileService.download(fileId)).thenThrow(
+                new BusinessLogicException(exceptionCode, "내부 저장소 정보", null));
 
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON
-                ))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message")
-                        .value(exceptionCode.getMessage()))
+                .andExpect(jsonPath("$.message").value(exceptionCode.getMessage()))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(fileService).download(fileId);
     }
 
 
-    private void mockDownload(
-            String fileName,
-            String fileType
-    ) {
-        FileDownloadResponseDto response =
-                new FileDownloadResponseDto(
-                        fileId,
-                        fileName,
-                        fileType,
-                        (long) data.length,
-                        data
-                );
+    private void mockDownload(String fileName, String fileType) {
+        FileDownloadResponseDto response = new FileDownloadResponseDto(fileId, fileName, fileType,
+                (long) data.length, data);
 
-        when(fileService.download(fileId))
-                .thenReturn(response);
+        when(fileService.download(fileId)).thenReturn(response);
     }
 }

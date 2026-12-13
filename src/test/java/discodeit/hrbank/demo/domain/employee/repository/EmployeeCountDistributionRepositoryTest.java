@@ -5,6 +5,7 @@ import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,17 +14,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-
-import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.*;
+import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.ACTIVE;
+import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.ON_LEAVE;
+import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.RESIGNED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:employee-trend-test;MODE=PostgreSQL",
-        "spring.sql.init.mode=never",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
+        "spring.sql.init.mode=never", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @Transactional
 class EmployeeCountDistributionRepositoryTest {
 
@@ -77,31 +76,31 @@ class EmployeeCountDistributionRepositoryTest {
 
     @Test
     void groupsActiveEmployeesByDepartmentAndOmitsEmptyGroups() {
-        assertThat(employees.countByDepartment(ACTIVE))
-                .extracting(EmployeeDistributionProjection::getGroupKey,
+        assertThat(employees.countByDepartment(ACTIVE)).extracting(
+                        EmployeeDistributionProjection::getGroupKey,
                         EmployeeDistributionProjection::getEmployeeCount)
                 .containsExactly(tuple("A", 2L), tuple("B", 1L));
-        assertThat(employees.countByDepartment(RESIGNED))
-                .extracting(EmployeeDistributionProjection::getGroupKey,
-                        EmployeeDistributionProjection::getEmployeeCount)
-                .containsExactly(tuple("B", 1L));
+        assertThat(employees.countByDepartment(RESIGNED)).extracting(
+                EmployeeDistributionProjection::getGroupKey,
+                EmployeeDistributionProjection::getEmployeeCount).containsExactly(tuple("B", 1L));
     }
 
     @Test
     void groupsPositionsAcrossDepartmentsAndBreaksTiesByName() {
-        assertThat(employees.countByPosition(ACTIVE))
-                .extracting(EmployeeDistributionProjection::getGroupKey,
+        assertThat(employees.countByPosition(ACTIVE)).extracting(
+                        EmployeeDistributionProjection::getGroupKey,
                         EmployeeDistributionProjection::getEmployeeCount)
                 .containsExactly(tuple("Dev", 2L), tuple("Lead", 1L));
-        assertThat(employees.countByPosition(ON_LEAVE))
-                .extracting(EmployeeDistributionProjection::getGroupKey,
+        assertThat(employees.countByPosition(ON_LEAVE)).extracting(
+                        EmployeeDistributionProjection::getGroupKey,
                         EmployeeDistributionProjection::getEmployeeCount)
                 .containsExactly(tuple("Lead", 1L), tuple("Manager", 1L));
     }
 
-    private void add(String name, Department department, String position,
-                     LocalDate hireDate, EmployeeStatus status) {
-        Employee employee = new Employee(name, name + "@example.test", department, position, hireDate, null);
+    private void add(String name, Department department, String position, LocalDate hireDate,
+                     EmployeeStatus status) {
+        Employee employee = new Employee(name, name + "@example.test", department, position,
+                hireDate, null);
         employee.update(null, null, null, null, null, status);
         em.persist(employee);
     }

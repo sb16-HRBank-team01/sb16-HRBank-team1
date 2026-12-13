@@ -4,13 +4,12 @@ import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepo
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.event.EmployeeHireDateChanged;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Component;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor

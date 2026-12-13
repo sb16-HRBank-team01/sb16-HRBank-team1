@@ -1,5 +1,21 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
+import discodeit.hrbank.demo.domain.employee.controller.api.EmployeeControllerApi;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
+import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.time.LocalDate;
+import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,25 +30,6 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.time.LocalDate;
-
-import discodeit.hrbank.demo.domain.employee.controller.api.EmployeeControllerApi;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
-import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
-import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 
 @RestController
 @RequiredArgsConstructor
@@ -42,24 +39,15 @@ public class EmployeeController implements EmployeeControllerApi {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<EmployeeResponseDto> createEmployee(
-            @Valid
-            @RequestPart("employee")
-            EmployeeCreateRequestDto employeeCreateRequestDto,
+            @Valid @RequestPart("employee") EmployeeCreateRequestDto employeeCreateRequestDto,
 
-            @RequestPart(value = "profile", required = false)
-            MultipartFile profileImage,
+            @RequestPart(value = "profile", required = false) MultipartFile profileImage,
 
-            HttpServletRequest request
-    ) {
-        FileSaveRequestDto profileImageRequest =
-                toFileSaveRequest(profileImage);
+            HttpServletRequest request) {
+        FileSaveRequestDto profileImageRequest = toFileSaveRequest(profileImage);
 
-        EmployeeResponseDto employee =
-                employeeService.create(
-                        employeeCreateRequestDto,
-                        profileImageRequest,
-                        ClientIpExtractor.extract(request)
-                );
+        EmployeeResponseDto employee = employeeService.create(employeeCreateRequestDto,
+                profileImageRequest, ClientIpExtractor.extract(request));
 
         return ResponseEntity.ok(employee);
     }
@@ -83,82 +71,50 @@ public class EmployeeController implements EmployeeControllerApi {
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String sortField,
-            @RequestParam(defaultValue = "asc") String sortDirection
-    ) {
+            @RequestParam(defaultValue = "asc") String sortDirection) {
         EmployeeSearchRequestDto request = EmployeeSearchRequestDto.fromSearchParameters(
-                nameOrEmail, employeeNumber, departmentName, position,
-                hireDateFrom, hireDateTo, status,
-                idAfter, cursor, size, sortField, sortDirection
-        );
+                nameOrEmail, employeeNumber, departmentName, position, hireDateFrom, hireDateTo,
+                status, idAfter, cursor, size, sortField, sortDirection);
         return ResponseEntity.ok(employeeService.findAllEmployees(request));
     }
 
-    @PatchMapping(
-            value = "/{id}",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
-    public ResponseEntity<EmployeeResponseDto> updateEmployee(
-            @PathVariable Long id,
+    @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<EmployeeResponseDto> updateEmployee(@PathVariable Long id,
 
-            @RequestPart("employee")
-            @Valid
-            EmployeeUpdateRequestDto employeeUpdateRequestDto,
+                                                              @RequestPart("employee") @Valid EmployeeUpdateRequestDto employeeUpdateRequestDto,
 
-            @RequestPart(value = "profile", required = false)
-            MultipartFile profileImage,
+                                                              @RequestPart(value = "profile", required = false) MultipartFile profileImage,
 
-            HttpServletRequest request
-    ) {
-        FileSaveRequestDto profileImageRequest =
-                toFileSaveRequest(profileImage);
+                                                              HttpServletRequest request) {
+        FileSaveRequestDto profileImageRequest = toFileSaveRequest(profileImage);
 
-        EmployeeResponseDto employee =
-                employeeService.update(
-                        id,
-                        employeeUpdateRequestDto,
-                        profileImageRequest,
-                        ClientIpExtractor.extract(request)
-                );
+        EmployeeResponseDto employee = employeeService.update(id, employeeUpdateRequestDto,
+                profileImageRequest, ClientIpExtractor.extract(request));
 
         return ResponseEntity.ok(employee);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteEmployee(
-            @PathVariable Long id,
+    public ResponseEntity<Void> deleteEmployee(@PathVariable Long id,
 
-            @RequestParam(required = false)
-            String memo,
+                                               @RequestParam(required = false) String memo,
 
-            HttpServletRequest request
-    ) {
-        employeeService.delete(
-                id,
-                memo,
-                ClientIpExtractor.extract(request)
-        );
+                                               HttpServletRequest request) {
+        employeeService.delete(id, memo, ClientIpExtractor.extract(request));
 
         return ResponseEntity.noContent().build();
     }
 
-    private FileSaveRequestDto toFileSaveRequest(
-            MultipartFile profileImage
-    ) {
+    private FileSaveRequestDto toFileSaveRequest(MultipartFile profileImage) {
         if (profileImage == null || profileImage.isEmpty()) {
             return null;
         }
 
         try {
-            return new FileSaveRequestDto(
-                    profileImage.getOriginalFilename(),
-                    profileImage.getContentType(),
-                    profileImage.getBytes()
-            );
+            return new FileSaveRequestDto(profileImage.getOriginalFilename(),
+                    profileImage.getContentType(), profileImage.getBytes());
         } catch (IOException e) {
-            throw new BusinessLogicException(
-                    ExceptionCode.PROFILE_IMAGE_READ_FAILED,
-                    e
-            );
+            throw new BusinessLogicException(ExceptionCode.PROFILE_IMAGE_READ_FAILED, e);
         }
     }
 }

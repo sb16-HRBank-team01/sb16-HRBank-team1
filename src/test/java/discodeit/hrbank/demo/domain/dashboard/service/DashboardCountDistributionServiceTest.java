@@ -6,6 +6,9 @@ import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
@@ -13,10 +16,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.List;
 
 import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.ACTIVE;
 import static discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus.ON_LEAVE;
@@ -47,16 +46,17 @@ class DashboardCountDistributionServiceTest {
     @Test
     void rejectsReversedDatesBeforeQuerying() {
         LocalDate end = LocalDate.of(2025, 1, 31);
-        assertThatThrownBy(() -> service.countEmployees(ACTIVE, end.plusDays(1), end))
-                .isInstanceOfSatisfying(BusinessLogicException.class, ex ->
-                        assertThat(ex.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_DATE_RANGE));
+        assertThatThrownBy(
+                () -> service.countEmployees(ACTIVE, end.plusDays(1), end)).isInstanceOfSatisfying(
+                BusinessLogicException.class, ex -> assertThat(ex.getExceptionCode()).isEqualTo(
+                        ExceptionCode.INVALID_DATE_RANGE));
         verifyNoInteractions(employees);
     }
 
     @Test
     void roundsDepartmentSharesToOneDecimalPlace() {
-        when(employees.countByDepartment(ACTIVE))
-                .thenReturn(List.of(new Group("개발", 2L), new Group("인사", 1L)));
+        when(employees.countByDepartment(ACTIVE)).thenReturn(
+                List.of(new Group("개발", 2L), new Group("인사", 1L)));
 
         assertThat(service.getEmployeeDistribution("department", ACTIVE)).containsExactly(
                 new EmployeeDistributionResponseDto("개발", 2L, 66.7),
@@ -67,8 +67,8 @@ class DashboardCountDistributionServiceTest {
     void usesOnlyRequestedStatusForPositionShare() {
         when(employees.countByPosition(ON_LEAVE)).thenReturn(List.of(new Group("팀장", 4L)));
 
-        assertThat(service.getEmployeeDistribution("position", ON_LEAVE))
-                .containsExactly(new EmployeeDistributionResponseDto("팀장", 4L, 100.0));
+        assertThat(service.getEmployeeDistribution("position", ON_LEAVE)).containsExactly(
+                new EmployeeDistributionResponseDto("팀장", 4L, 100.0));
     }
 
     @Test
@@ -79,9 +79,10 @@ class DashboardCountDistributionServiceTest {
 
     @Test
     void rejectsUnsupportedGroupingBeforeQuerying() {
-        assertThatThrownBy(() -> service.getEmployeeDistribution("name", ACTIVE))
-                .isInstanceOfSatisfying(BusinessLogicException.class, ex ->
-                        assertThat(ex.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_GROUP_BY));
+        assertThatThrownBy(
+                () -> service.getEmployeeDistribution("name", ACTIVE)).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                ex -> assertThat(ex.getExceptionCode()).isEqualTo(ExceptionCode.INVALID_GROUP_BY));
         verifyNoInteractions(employees);
     }
 

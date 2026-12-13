@@ -7,24 +7,21 @@ import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepo
 import discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:dashboard-trend-test;MODE=PostgreSQL",
-        "spring.sql.init.mode=never",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
+        "spring.sql.init.mode=never", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @Transactional
 class EmployeeHistoricalServiceIntegrationTest {
 
@@ -56,8 +53,8 @@ class EmployeeHistoricalServiceIntegrationTest {
                 """);
 
         LocalDate previous = DAY.minusDays(1);
-        assertThat(service.aggregateStatisticsBetween(previous, DAY))
-                .containsEntry(previous, new EmployeeStatistics(501, 0, 0))
+        assertThat(service.aggregateStatisticsBetween(previous, DAY)).containsEntry(previous,
+                        new EmployeeStatistics(501, 0, 0))
                 .containsEntry(DAY, new EmployeeStatistics(0, 0, 0));
         assertThat(service.countEmployeesAt(previous)).isEqualTo(501);
         assertThat(service.restoreEmployeesAt(previous)).hasSize(501);
@@ -72,11 +69,10 @@ class EmployeeHistoricalServiceIntegrationTest {
         diff(103, "hireDate", "2025-01-01");
         diff(103, "status", "ON_LEAVE");
 
-        var counts = service.aggregateStatisticsAtDates(List.of(
-                DAY.minusDays(2), DAY, DAY.minusDays(3), DAY.minusDays(1)));
+        var counts = service.aggregateStatisticsAtDates(
+                List.of(DAY.minusDays(2), DAY, DAY.minusDays(3), DAY.minusDays(1)));
 
-        assertThat(counts)
-                .containsEntry(DAY, new EmployeeStatistics(0, 0, 0))
+        assertThat(counts).containsEntry(DAY, new EmployeeStatistics(0, 0, 0))
                 .containsEntry(DAY.minusDays(1), new EmployeeStatistics(1, 0, 0))
                 .containsEntry(DAY.minusDays(2), new EmployeeStatistics(1, 1, 0))
                 .containsEntry(DAY.minusDays(3), new EmployeeStatistics(1, 1, 0));
@@ -96,9 +92,9 @@ class EmployeeHistoricalServiceIntegrationTest {
         diff(103, "hireDate", "2025-01-01");
         diff(103, "status", "RESIGNED");
 
-        assertThat(service.restoreEmployeesAt(DAY.minusDays(1)))
-                .containsExactly(new EmployeeHistoricalState(
-                        "E101", LocalDate.of(2024, 12, 1), EmployeeStatus.ACTIVE));
+        assertThat(service.restoreEmployeesAt(DAY.minusDays(1))).containsExactly(
+                new EmployeeHistoricalState("E101", LocalDate.of(2024, 12, 1),
+                        EmployeeStatus.ACTIVE));
         assertThat(service.countEmployeesAt(LocalDate.of(2024, 12, 15))).isZero();
     }
 
@@ -111,8 +107,10 @@ class EmployeeHistoricalServiceIntegrationTest {
         diff(102, "status", "ACTIVE");
         diff(102, "name", "Kim");
 
-        try (var rows = repository.findHistoriesForRestoration(DAY.atStartOfDay(SEOUL).toInstant())) {
-            assertThat(rows.toList()).extracting(EmployeeHistoryProjection::id).containsExactly(102L);
+        try (var rows = repository.findHistoriesForRestoration(
+                DAY.atStartOfDay(SEOUL).toInstant())) {
+            assertThat(rows.toList()).extracting(EmployeeHistoryProjection::id)
+                    .containsExactly(102L);
         }
     }
 
@@ -124,9 +122,10 @@ class EmployeeHistoricalServiceIntegrationTest {
         diff(102, "hireDate", "2025-01-01");
         diff(102, "status", "RESIGNED");
 
-        assertThatThrownBy(() -> service.restoreEmployeesAt(DAY.minusDays(1)))
-                .isInstanceOfSatisfying(BusinessLogicException.class, ex ->
-                        assertThat(ex.getExceptionCode()).isEqualTo(ExceptionCode.HISTORICAL_DATA_INCOMPLETE));
+        assertThatThrownBy(
+                () -> service.restoreEmployeesAt(DAY.minusDays(1))).isInstanceOfSatisfying(
+                BusinessLogicException.class, ex -> assertThat(ex.getExceptionCode()).isEqualTo(
+                        ExceptionCode.HISTORICAL_DATA_INCOMPLETE));
     }
 
     private void event(long id, String type, LocalDate date) {

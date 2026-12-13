@@ -1,22 +1,14 @@
 package discodeit.hrbank.demo.domain.backup.dto;
 
-import org.springframework.data.domain.Sort;
-
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import org.springframework.data.domain.Sort;
 
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-
-public record BackupHistorySearchRequestDto(
-        String worker,
-        BackupHistoryStatus status,
-        Instant startedAtFrom,
-        Instant startedAtTo,
-        Long idAfter,
-        String cursor,
-        Integer size,
-        SortField sortField,
-        Sort.Direction sortDirection) {
+public record BackupHistorySearchRequestDto(String worker, BackupHistoryStatus status,
+                                            Instant startedAtFrom, Instant startedAtTo,
+                                            Long idAfter, String cursor, Integer size,
+                                            SortField sortField, Sort.Direction sortDirection) {
     // 종료 시간이 없는 데이터의 커서를 실제 null과 구분하기 위해 사용한다.
     public static final String NULL_CURSOR = "null";
     private static final int MAX_PAGE_SIZE = 100;
@@ -36,7 +28,8 @@ public record BackupHistorySearchRequestDto(
         validatePagination(idAfter, cursor, sortField);
     }
 
-    public static BackupHistorySearchRequestDto fromSearchParameters(BackupHistorySearchRequestDto requestDto) {
+    public static BackupHistorySearchRequestDto fromSearchParameters(
+            BackupHistorySearchRequestDto requestDto) {
         String worker = requestDto.worker();
         BackupHistoryStatus status = requestDto.status();
         Instant startedAtFrom = requestDto.startedAtFrom();
@@ -47,21 +40,11 @@ public record BackupHistorySearchRequestDto(
         SortField sortField = requestDto.sortField();
         Sort.Direction sortDirection = requestDto.sortDirection();
 
-        BackupHistoryStatus backupStatus = status == null || status.toString().isBlank()
-                ? null
-                : status;
+        BackupHistoryStatus backupStatus =
+                status == null || status.toString().isBlank() ? null : status;
 
-        return new BackupHistorySearchRequestDto(
-                worker,
-                backupStatus,
-                startedAtFrom,
-                startedAtTo,
-                idAfter,
-                cursor,
-                size,
-                sortField,
-                sortDirection
-        );
+        return new BackupHistorySearchRequestDto(worker, backupStatus, startedAtFrom, startedAtTo,
+                idAfter, cursor, size, sortField, sortDirection);
     }
 
     private static void validatePageSize(int size) {

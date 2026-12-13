@@ -7,6 +7,8 @@ import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import discodeit.hrbank.demo.global.exception.GlobalExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,9 +18,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,8 +42,7 @@ class EmployeeProfileImageControllerTest {
         employeeService = mock(EmployeeService.class);
         employeeController = new EmployeeController(employeeService);
 
-        mockMvc = MockMvcBuilders
-                .standaloneSetup(employeeController)
+        mockMvc = MockMvcBuilders.standaloneSetup(employeeController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
@@ -54,29 +52,21 @@ class EmployeeProfileImageControllerTest {
         when(profileImage.isEmpty()).thenReturn(false);
         when(profileImage.getOriginalFilename()).thenReturn("profile.png");
         when(profileImage.getContentType()).thenReturn("image/png");
-        when(profileImage.getBytes())
-                .thenThrow(new IOException("이미지 읽기 실패"));
+        when(profileImage.getBytes()).thenThrow(new IOException("이미지 읽기 실패"));
     }
 
     @Test
     @DisplayName("직원 등록 시 프로필 이미지 읽기 실패를 공통 예외로 처리한다")
     void createEmployeeProfileImageReadFailure() {
         // Given
-        EmployeeCreateRequestDto employeeRequest =
-                mock(EmployeeCreateRequestDto.class);
+        EmployeeCreateRequestDto employeeRequest = mock(EmployeeCreateRequestDto.class);
 
         // When & Then
-        assertThatThrownBy(() ->
-                employeeController.createEmployee(
-                        employeeRequest,
-                        profileImage,
-                        request
-                )
-        ).isInstanceOfSatisfying(
-                        BusinessLogicException.class,
-                        exception -> assertThat(exception.getExceptionCode())
-                                .isEqualTo(ExceptionCode.PROFILE_IMAGE_READ_FAILED)
-                ).hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
+        assertThatThrownBy(() -> employeeController.createEmployee(employeeRequest, profileImage,
+                request)).isInstanceOfSatisfying(BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode()).isEqualTo(
+                                ExceptionCode.PROFILE_IMAGE_READ_FAILED))
+                .hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         verifyNoInteractions(employeeService);
@@ -86,22 +76,15 @@ class EmployeeProfileImageControllerTest {
     @DisplayName("직원 수정 시 프로필 이미지 읽기 실패를 공통 예외로 처리한다")
     void updateEmployeeProfileImageReadFailure() {
         // Given
-        EmployeeUpdateRequestDto employeeRequest =
-                mock(EmployeeUpdateRequestDto.class);
+        EmployeeUpdateRequestDto employeeRequest = mock(EmployeeUpdateRequestDto.class);
 
         // When & Then
-        assertThatThrownBy(() ->
-                employeeController.updateEmployee(
-                        1L,
-                        employeeRequest,
-                        profileImage,
-                        request
-                )
-        ).isInstanceOfSatisfying(
-                        BusinessLogicException.class,
-                        exception -> assertThat(exception.getExceptionCode())
-                                .isEqualTo(ExceptionCode.PROFILE_IMAGE_READ_FAILED)
-                ).hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
+        assertThatThrownBy(
+                () -> employeeController.updateEmployee(1L, employeeRequest, profileImage,
+                        request)).isInstanceOfSatisfying(BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode()).isEqualTo(
+                                ExceptionCode.PROFILE_IMAGE_READ_FAILED))
+                .hasMessage("프로필 이미지를 읽는 데 실패했습니다.")
                 .hasCauseInstanceOf(IOException.class);
 
         verifyNoInteractions(employeeService);
@@ -121,26 +104,17 @@ class EmployeeProfileImageControllerTest {
                 }
                 """;
 
-        MockMultipartFile employeePart = new MockMultipartFile(
-                "employee",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                employeeJson.getBytes(StandardCharsets.UTF_8)
-        );
+        MockMultipartFile employeePart = new MockMultipartFile("employee", "",
+                MediaType.APPLICATION_JSON_VALUE, employeeJson.getBytes(StandardCharsets.UTF_8));
 
         // When & Then
         mockMvc.perform(
-                        multipart("/api/employees")
-                                .file(employeePart)
-                                .file(createUnreadableProfileImage())
-                )
+                        multipart("/api/employees").file(employeePart).file(createUnreadableProfileImage()))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message")
-                        .value("프로필 이미지를 읽는 데 실패했습니다."))
+                .andExpect(jsonPath("$.message").value("프로필 이미지를 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verifyNoInteractions(employeeService);
@@ -156,26 +130,17 @@ class EmployeeProfileImageControllerTest {
                 }
                 """;
 
-        MockMultipartFile employeePart = new MockMultipartFile(
-                "employee",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                employeeJson.getBytes(StandardCharsets.UTF_8)
-        );
+        MockMultipartFile employeePart = new MockMultipartFile("employee", "",
+                MediaType.APPLICATION_JSON_VALUE, employeeJson.getBytes(StandardCharsets.UTF_8));
 
         // When & Then
-        mockMvc.perform(
-                        multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L)
-                                .file(employeePart)
-                                .file(createUnreadableProfileImage())
-                )
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L).file(employeePart)
+                        .file(createUnreadableProfileImage()))
                 .andExpect(status().isInternalServerError())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(500))
-                .andExpect(jsonPath("$.message")
-                        .value("프로필 이미지를 읽는 데 실패했습니다."))
+                .andExpect(jsonPath("$.message").value("프로필 이미지를 읽는 데 실패했습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
 
         verifyNoInteractions(employeeService);
@@ -196,19 +161,13 @@ class EmployeeProfileImageControllerTest {
                 """;
 
         // When & Then
-        mockMvc.perform(
-                        multipart("/api/employees")
-                                .file(createEmployeePart(employeeJson))
-                )
+        mockMvc.perform(multipart("/api/employees").file(createEmployeePart(employeeJson)))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("잘못된 요청입니다."))
-                .andExpect(jsonPath("$.details")
-                        .value("name: 이름은 필수입니다."));
+                .andExpect(jsonPath("$.message").value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details").value("name: 이름은 필수입니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -228,19 +187,13 @@ class EmployeeProfileImageControllerTest {
                 """;
 
         // When & Then
-        mockMvc.perform(
-                        multipart("/api/employees")
-                                .file(createEmployeePart(employeeJson))
-                )
+        mockMvc.perform(multipart("/api/employees").file(createEmployeePart(employeeJson)))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("잘못된 요청입니다."))
-                .andExpect(jsonPath("$.details")
-                        .value("email: 이메일 형식이 올바르지 않습니다."));
+                .andExpect(jsonPath("$.message").value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details").value("email: 이메일 형식이 올바르지 않습니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -256,19 +209,14 @@ class EmployeeProfileImageControllerTest {
                 """;
 
         // When & Then
-        mockMvc.perform(
-                        multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L)
-                                .file(createEmployeePart(employeeJson))
-                )
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L).file(
+                        createEmployeePart(employeeJson)))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("잘못된 요청입니다."))
-                .andExpect(jsonPath("$.details")
-                        .value("name: 이름은 비어 있을 수 없습니다."));
+                .andExpect(jsonPath("$.message").value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details").value("name: 이름은 비어 있을 수 없습니다."));
 
         verifyNoInteractions(employeeService);
     }
@@ -284,39 +232,26 @@ class EmployeeProfileImageControllerTest {
                 """;
 
         // When & Then
-        mockMvc.perform(
-                        multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L)
-                                .file(createEmployeePart(employeeJson))
-                )
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/employees/{id}", 1L).file(
+                        createEmployeePart(employeeJson)))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(
-                        MediaType.APPLICATION_JSON))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.message")
-                        .value("잘못된 요청입니다."))
-                .andExpect(jsonPath("$.details")
-                        .value("departmentId: 부서 ID는 양수여야 합니다."));
+                .andExpect(jsonPath("$.message").value("잘못된 요청입니다."))
+                .andExpect(jsonPath("$.details").value("departmentId: 부서 ID는 양수여야 합니다."));
 
         verifyNoInteractions(employeeService);
     }
 
     private MockMultipartFile createEmployeePart(String employeeJson) {
-        return new MockMultipartFile(
-                "employee",
-                "",
-                MediaType.APPLICATION_JSON_VALUE,
-                employeeJson.getBytes(StandardCharsets.UTF_8)
-        );
+        return new MockMultipartFile("employee", "", MediaType.APPLICATION_JSON_VALUE,
+                employeeJson.getBytes(StandardCharsets.UTF_8));
     }
 
     private MockMultipartFile createUnreadableProfileImage() {
-        return new MockMultipartFile(
-                "profileImage",
-                "profile.png",
-                MediaType.IMAGE_PNG_VALUE,
-                new byte[]{1, 2, 3}
-        ) {
+        return new MockMultipartFile("profileImage", "profile.png", MediaType.IMAGE_PNG_VALUE,
+                new byte[]{1, 2, 3}) {
             @Override
             public byte[] getBytes() throws IOException {
                 throw new IOException("이미지 읽기 실패");

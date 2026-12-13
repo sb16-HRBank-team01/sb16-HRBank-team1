@@ -16,11 +16,7 @@ public class BusinessLogicException extends RuntimeException {
         this(exceptionCode, null, cause);
     }
 
-    public BusinessLogicException(
-            ExceptionCode exceptionCode,
-            String details,
-            Throwable cause
-    ) {
+    public BusinessLogicException(ExceptionCode exceptionCode, String details, Throwable cause) {
         super(exceptionCode.getMessage(), cause);
         this.exceptionCode = exceptionCode;
         this.details = details;

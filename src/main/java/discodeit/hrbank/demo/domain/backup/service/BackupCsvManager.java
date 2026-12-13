@@ -1,9 +1,11 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.persistence.EntityManager;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -18,15 +20,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.Iterator;
 import java.util.UUID;
 import java.util.stream.Stream;
-
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.global.exception.BusinessLogicException;
-import discodeit.hrbank.demo.global.exception.ExceptionCode;
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Component
@@ -57,9 +55,8 @@ public class BackupCsvManager {
 
             tempFile = Files.createFile(baseDir.resolve(fileName));
 
-            try (Stream<Employee> employeeStream = employeeRepository.streamAllBy(); BufferedWriter writer = Files.newBufferedWriter(tempFile,
-                    StandardCharsets.UTF_8
-            )) {
+            try (Stream<Employee> employeeStream = employeeRepository.streamAllBy(); BufferedWriter writer = Files.newBufferedWriter(
+                    tempFile, StandardCharsets.UTF_8)) {
 
                 writer.write("ID,사번,이름,이메일,부서,직급,입사일,상태,프로필ID,생성일,수정일");
                 writer.newLine();
@@ -99,13 +96,8 @@ public class BackupCsvManager {
 
             tempFile = Files.createFile(baseDir.resolve(fileName));
 
-            log.error(
-                    "[백업 실패] historyId={}, worker={}, startedAt={}",
-                    backupDto.id(),
-                    backupDto.worker(),
-                    backupDto.startedAt(),
-                    exception
-            );
+            log.error("[백업 실패] historyId={}, worker={}, startedAt={}", backupDto.id(),
+                    backupDto.worker(), backupDto.startedAt(), exception);
 
             String logContent = createErrorLogContent(backupDto, exception);
 
@@ -114,19 +106,13 @@ public class BackupCsvManager {
             return tempFile;
 
         } catch (IOException | RuntimeException e) {
-            throw handleFileCreationFailure(
-                    tempFile,
-                    e,
-                    ExceptionCode.BACKUP_ERROR_LOG_CREATE_FAILED
-            );
+            throw handleFileCreationFailure(tempFile, e,
+                    ExceptionCode.BACKUP_ERROR_LOG_CREATE_FAILED);
         }
     }
 
-    private BusinessLogicException handleFileCreationFailure(
-            Path tempFile,
-            Exception cause,
-            ExceptionCode exceptionCode
-    ) {
+    private BusinessLogicException handleFileCreationFailure(Path tempFile, Exception cause,
+                                                             ExceptionCode exceptionCode) {
         BusinessLogicException exception = new BusinessLogicException(exceptionCode, cause);
 
         if (tempFile != null) {
@@ -135,9 +121,7 @@ public class BackupCsvManager {
 
             } catch (IOException | RuntimeException cleanupException) {
                 BusinessLogicException deleteException = new BusinessLogicException(
-                        ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED,
-                        exception
-                );
+                        ExceptionCode.BACKUP_TEMP_FILE_DELETE_FAILED, exception);
 
                 deleteException.addSuppressed(cleanupException);
 
@@ -155,12 +139,8 @@ public class BackupCsvManager {
 
         String timestamp = FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
 
-        return String.format(
-                "hrbank_backup_%s_%s_%s.csv",
-                backupType,
-                timestamp,
-                UUID.randomUUID()
-        );
+        return String.format("hrbank_backup_%s_%s_%s.csv", backupType, timestamp,
+                UUID.randomUUID());
     }
 
     private String createErrorLogName(String worker, Instant startedAtFrom) {
@@ -168,29 +148,16 @@ public class BackupCsvManager {
 
         String timestamp = FILE_TIMESTAMP_FORMATTER.format(startedAtFrom);
 
-        return String.format(
-                "hrbank_backup_error_%s_%s_%s.log",
-                backupType,
-                timestamp,
-                UUID.randomUUID()
-        );
+        return String.format("hrbank_backup_error_%s_%s_%s.log", backupType, timestamp,
+                UUID.randomUUID());
     }
 
     private String toCsvLine(Employee emp) {
-        return String.join(
-                ",",
-                String.valueOf(emp.getId()),
-                emp.getEmployeeNumber(),
-                emp.getName(),
-                emp.getEmail(),
-                emp.getDepartment().getName(),
-                emp.getPosition(),
-                emp.getHireDate().toString(),
-                emp.getStatus().name(),
+        return String.join(",", String.valueOf(emp.getId()), emp.getEmployeeNumber(), emp.getName(),
+                emp.getEmail(), emp.getDepartment().getName(), emp.getPosition(),
+                emp.getHireDate().toString(), emp.getStatus().name(),
                 emp.getProfileImage() != null ? emp.getProfileImage().getId().toString() : null,
-                emp.getCreatedAt().toString(),
-                emp.getUpdatedAt().toString()
-        );
+                emp.getCreatedAt().toString(), emp.getUpdatedAt().toString());
     }
 
     private String createErrorLogContent(BackupResponseDto backupDto, Exception exception) {
@@ -199,8 +166,9 @@ public class BackupCsvManager {
 
         String stackTrace = sw.toString();
 
-        String startedAtStr = backupDto.startedAt() != null ? FILE_TIMESTAMP_FORMATTER.format(
-                backupDto.startedAt()) : "null";
+        String startedAtStr = backupDto.startedAt() != null ?
+                FILE_TIMESTAMP_FORMATTER.format(backupDto.startedAt()) :
+                "null";
 
         String errorTimeStr = FILE_TIMESTAMP_FORMATTER.format(Instant.now());
 
@@ -219,15 +187,8 @@ public class BackupCsvManager {
                 ============================================================
                 [STACK TRACE]
                 %s
-                """.formatted(
-                backupDto.id(),
-                backupType,
-                backupDto.worker(),
-                startedAtStr,
-                errorTimeStr,
-                exception.getClass().getName(),
-                exception.getMessage() != null ? exception.getMessage() : "No message",
-                stackTrace
-        );
+                """.formatted(backupDto.id(), backupType, backupDto.worker(), startedAtStr,
+                errorTimeStr, exception.getClass().getName(),
+                exception.getMessage() != null ? exception.getMessage() : "No message", stackTrace);
     }
 }

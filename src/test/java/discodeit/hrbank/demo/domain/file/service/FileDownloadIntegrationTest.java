@@ -8,6 +8,12 @@ import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.Comparator;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,26 +23,16 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
-import java.nio.file.Path;
-import java.util.Comparator;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-download-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.sql.init.mode=never"
-})
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.sql.init.mode=never"})
 @ActiveProfiles("local")
 class FileDownloadIntegrationTest {
 
-    private static final Path STORAGE_PATH =
-            createTempDirectory();
+    private static final Path STORAGE_PATH = createTempDirectory();
 
     @Autowired
     private FileService fileService;
@@ -51,28 +47,19 @@ class FileDownloadIntegrationTest {
         try {
             return Files.createTempDirectory("file-download-test-");
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "테스트 디렉토리 생성에 실패했습니다.", e
-            );
+            throw new IllegalStateException("테스트 디렉토리 생성에 실패했습니다.", e);
         }
     }
 
     @DynamicPropertySource
-    static void registerProperties(
-            DynamicPropertyRegistry registry
-    ) {
-        registry.add(
-                "hrbank.file.storage-path",
-                STORAGE_PATH::toString
-        );
+    static void registerProperties(DynamicPropertyRegistry registry) {
+        registry.add("hrbank.file.storage-path", STORAGE_PATH::toString);
     }
 
     @AfterAll
     static void cleanUp() throws IOException {
         try (var paths = Files.walk(STORAGE_PATH)) {
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
 
                 Files.deleteIfExists(path);
             }
@@ -86,16 +73,10 @@ class FileDownloadIntegrationTest {
         byte[] data = {1, 2, 3, 4, 5};
 
         FileSaveResponseDto saved = fileService.save(
-                new FileSaveRequestDto(
-                        "test.txt",
-                        "text/plain",
-                        data
-                )
-        );
+                new FileSaveRequestDto("test.txt", "text/plain", data));
 
         // When
-        FileDownloadResponseDto result =
-                fileService.download(saved.id());
+        FileDownloadResponseDto result = fileService.download(saved.id());
 
         // Then
         assertThat(result.id()).isEqualTo(saved.id());
@@ -108,43 +89,28 @@ class FileDownloadIntegrationTest {
     void downloadOriginalFileName() {
         // Given
         FileSaveResponseDto saved = fileService.save(
-                new FileSaveRequestDto(
-                        "직원정보.csv",
-                        "text/csv",
-                        new byte[]{1, 2, 3}
-                )
-        );
+                new FileSaveRequestDto("직원정보.csv", "text/csv", new byte[]{1, 2, 3}));
 
         // When
-        FileDownloadResponseDto result =
-                fileService.download(saved.id());
+        FileDownloadResponseDto result = fileService.download(saved.id());
 
         // Then
-        assertThat(result.fileName())
-                .isEqualTo("직원정보.csv");
+        assertThat(result.fileName()).isEqualTo("직원정보.csv");
 
-        assertThat(result.fileType())
-                .isEqualTo("text/csv");
+        assertThat(result.fileType()).isEqualTo("text/csv");
     }
 
     @Test
     @DisplayName("원본 파일과 다운로드 데이터 일치")
     void downloadOriginalData() {
         // Given
-        byte[] data = "HR Bank 파일 다운로드 테스트"
-                .getBytes(StandardCharsets.UTF_8);
+        byte[] data = "HR Bank 파일 다운로드 테스트".getBytes(StandardCharsets.UTF_8);
 
         FileSaveResponseDto saved = fileService.save(
-                new FileSaveRequestDto(
-                        "original.txt",
-                        "text/plain",
-                        data
-                )
-        );
+                new FileSaveRequestDto("original.txt", "text/plain", data));
 
         // When
-        FileDownloadResponseDto result =
-                fileService.download(saved.id());
+        FileDownloadResponseDto result = fileService.download(saved.id());
 
         // Then
         assertThat(result.data()).containsExactly(data);
@@ -155,33 +121,21 @@ class FileDownloadIntegrationTest {
     void downloadMetadata() {
         // Given
         FileSaveResponseDto saved = fileService.save(
-                new FileSaveRequestDto(
-                        "metadata.txt",
-                        "text/plain",
-                        new byte[]{1, 2, 3}
-                )
-        );
+                new FileSaveRequestDto("metadata.txt", "text/plain", new byte[]{1, 2, 3}));
 
-        BinaryContent metadata =
-                binaryContentRepository.findById(saved.id())
-                        .orElseThrow();
+        BinaryContent metadata = binaryContentRepository.findById(saved.id()).orElseThrow();
 
         // When
-        FileDownloadResponseDto result =
-                fileService.download(saved.id());
+        FileDownloadResponseDto result = fileService.download(saved.id());
 
         // Then
-        assertThat(result.id())
-                .isEqualTo(metadata.getId());
+        assertThat(result.id()).isEqualTo(metadata.getId());
 
-        assertThat(result.fileName())
-                .isEqualTo(metadata.getFileName());
+        assertThat(result.fileName()).isEqualTo(metadata.getFileName());
 
-        assertThat(result.fileType())
-                .isEqualTo(metadata.getFileType());
+        assertThat(result.fileType()).isEqualTo(metadata.getFileType());
 
-        assertThat(result.size())
-                .isEqualTo(metadata.getSize());
+        assertThat(result.size()).isEqualTo(metadata.getSize());
     }
 
     @Test
@@ -191,19 +145,13 @@ class FileDownloadIntegrationTest {
         Long fileId = Long.MAX_VALUE;
 
         // When & Then
-        assertThatThrownBy(() ->
-                fileService.download(fileId))
-                .isInstanceOfSatisfying(
-                        BusinessLogicException.class,
-                        exception -> {
-                            assertThat(exception.getExceptionCode())
-                                    .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+        assertThatThrownBy(() -> fileService.download(fileId)).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.FILE_NOT_FOUND);
 
-                            assertThat(exception.getDetails())
-                                    .isEqualTo("fileId: " + fileId);
-                        }
-                )
-                .hasMessage("파일을 찾을 수 없습니다.");
+                    assertThat(exception.getDetails()).isEqualTo("fileId: " + fileId);
+                }).hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -211,33 +159,19 @@ class FileDownloadIntegrationTest {
     void downloadMissingStoredFile() {
         // Given
         FileSaveResponseDto saved = fileService.save(
-                new FileSaveRequestDto(
-                        "missing.txt",
-                        "text/plain",
-                        new byte[]{1, 2, 3}
-                )
-        );
+                new FileSaveRequestDto("missing.txt", "text/plain", new byte[]{1, 2, 3}));
 
-        BinaryContent metadata =
-                binaryContentRepository.findById(saved.id())
-                        .orElseThrow();
+        BinaryContent metadata = binaryContentRepository.findById(saved.id()).orElseThrow();
 
         fileStorage.delete(metadata.getStoragePath());
 
         // When & Then
-        assertThatThrownBy(() ->
-                fileService.download(saved.id()))
-                .isInstanceOfSatisfying(
-                        BusinessLogicException.class,
-                        exception -> {
-                            assertThat(exception.getExceptionCode())
-                                    .isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND);
+        assertThatThrownBy(() -> fileService.download(saved.id())).isInstanceOfSatisfying(
+                BusinessLogicException.class, exception -> {
+                    assertThat(exception.getExceptionCode()).isEqualTo(
+                            ExceptionCode.STORED_FILE_NOT_FOUND);
 
-                            assertThat(exception.getDetails())
-                                    .isNull();
-                        }
-                )
-                .hasMessage("저장된 파일을 찾을 수 없습니다.")
-                .hasCauseInstanceOf(NoSuchFileException.class);
+                    assertThat(exception.getDetails()).isNull();
+                }).hasMessage("저장된 파일을 찾을 수 없습니다.").hasCauseInstanceOf(NoSuchFileException.class);
     }
 }

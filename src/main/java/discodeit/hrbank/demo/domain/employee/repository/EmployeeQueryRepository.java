@@ -11,11 +11,7 @@ public interface EmployeeQueryRepository {
 
     long countEmployees(EmployeeStatus status, LocalDate fromDate, LocalDate toDate);
 
-    List<Employee> findBySearchCondition(
-            EmployeeSearchRequestDto request
-    );
+    List<Employee> findBySearchCondition(EmployeeSearchRequestDto request);
 
-    long countBySearchCondition(
-            EmployeeSearchRequestDto request
-    );
+    long countBySearchCondition(EmployeeSearchRequestDto request);
 }

@@ -1,5 +1,14 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,35 +20,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Comparator;
-import java.util.UUID;
-import java.util.stream.Stream;
-
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-delete-fk-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
-        "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.datasource.username=sa",
-        "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=none",
-        "spring.sql.init.mode=always",
-        "spring.sql.init.schema-locations=classpath:schema.sql",
-        "spring.sql.init.data-locations=optional:classpath:no-test-data.sql"
-})
+        "spring.datasource.driver-class-name=org.h2.Driver", "spring.datasource.username=sa",
+        "spring.datasource.password=", "spring.jpa.hibernate.ddl-auto=none",
+        "spring.sql.init.mode=always", "spring.sql.init.schema-locations=classpath:schema.sql",
+        "spring.sql.init.data-locations=optional:classpath:no-test-data.sql"})
 @ActiveProfiles("local")
 class FileDeleteForeignKeyTest {
 
-    private static final Path STORAGE_DIRECTORY =
-            createTempDirectory();
+    private static final Path STORAGE_DIRECTORY = createTempDirectory();
 
     @Autowired
     private FileService fileService;
@@ -51,36 +44,23 @@ class FileDeleteForeignKeyTest {
     private JdbcTemplate jdbcTemplate;
 
     @DynamicPropertySource
-    static void registerProperties(
-            DynamicPropertyRegistry registry
-    ) {
-        registry.add(
-                "hrbank.file.storage-path",
-                STORAGE_DIRECTORY::toString
-        );
+    static void registerProperties(DynamicPropertyRegistry registry) {
+        registry.add("hrbank.file.storage-path", STORAGE_DIRECTORY::toString);
     }
 
     private static Path createTempDirectory() {
         try {
-            return Files.createTempDirectory(
-                    "file-delete-fk-test-"
-            );
+            return Files.createTempDirectory("file-delete-fk-test-");
         } catch (IOException e) {
-            throw new IllegalStateException(
-                    "테스트 디렉토리 생성에 실패했습니다.",
-                    e
-            );
+            throw new IllegalStateException("테스트 디렉토리 생성에 실패했습니다.", e);
         }
     }
 
     @AfterAll
     static void cleanUp() throws IOException {
-        try (Stream<Path> paths =
-                     Files.walk(STORAGE_DIRECTORY)) {
+        try (Stream<Path> paths = Files.walk(STORAGE_DIRECTORY)) {
 
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
 
                 Files.deleteIfExists(path);
             }
@@ -94,12 +74,7 @@ class FileDeleteForeignKeyTest {
         byte[] data = {1, 2, 3};
 
         FileSaveResponseDto savedFile = fileService.save(
-                new FileSaveRequestDto(
-                        "profile.png",
-                        "image/png",
-                        data
-                )
-        );
+                new FileSaveRequestDto("profile.png", "image/png", data));
 
         Long fileId = savedFile.id();
         String storagePath = getStoragePath(fileId);
@@ -109,23 +84,18 @@ class FileDeleteForeignKeyTest {
         String employeeNumber = "EMP-" + uniqueValue;
 
         jdbcTemplate.update("""
-                        INSERT INTO departments (
-                            name,
-                            established_date
-                        )
-                        VALUES (?, CURRENT_DATE)
-                        """,
-                departmentName
-        );
+                INSERT INTO departments (
+                    name,
+                    established_date
+                )
+                VALUES (?, CURRENT_DATE)
+                """, departmentName);
 
         Long departmentId = jdbcTemplate.queryForObject("""
-                        SELECT id
-                        FROM departments
-                        WHERE name = ?
-                        """,
-                Long.class,
-                departmentName
-        );
+                SELECT id
+                FROM departments
+                WHERE name = ?
+                """, Long.class, departmentName);
 
         jdbcTemplate.update("""
                         INSERT INTO employees (
@@ -139,28 +109,14 @@ class FileDeleteForeignKeyTest {
                             profile_image_id
                         )
                         VALUES (?, ?, ?, ?, ?, CURRENT_DATE, ?, ?)
-                        """,
-                employeeNumber,
-                "Test Employee",
-                uniqueValue + "@example.com",
-                departmentId,
-                "Developer",
-                "ACTIVE",
-                fileId
-        );
+                        """, employeeNumber, "Test Employee", uniqueValue + "@example.com", departmentId,
+                "Developer", "ACTIVE", fileId);
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.delete(fileId)
-        ).isInstanceOf(
-                DataIntegrityViolationException.class
-        );
+        assertThatThrownBy(() -> fileService.delete(fileId)).isInstanceOf(
+                DataIntegrityViolationException.class);
 
-        assertFilePreserved(
-                fileId,
-                storagePath,
-                data
-        );
+        assertFilePreserved(fileId, storagePath, data);
     }
 
     @Test
@@ -170,79 +126,51 @@ class FileDeleteForeignKeyTest {
         byte[] data = {4, 5, 6};
 
         FileSaveResponseDto savedFile = fileService.save(
-                new FileSaveRequestDto(
-                        "backup.csv",
-                        "text/csv",
-                        data
-                )
-        );
+                new FileSaveRequestDto("backup.csv", "text/csv", data));
 
         Long fileId = savedFile.id();
         String storagePath = getStoragePath(fileId);
 
         jdbcTemplate.update("""
-                        INSERT INTO backup_histories (
-                            worker,
-                            started_at,
-                            ended_at,
-                            status,
-                            file_id
-                        )
-                        VALUES (
-                            ?,
-                            CURRENT_TIMESTAMP,
-                            CURRENT_TIMESTAMP,
-                            ?,
-                            ?
-                        )
-                        """,
-                "Test Worker",
-                "COMPLETED",
-                fileId
-        );
+                INSERT INTO backup_histories (
+                    worker,
+                    started_at,
+                    ended_at,
+                    status,
+                    file_id
+                )
+                VALUES (
+                    ?,
+                    CURRENT_TIMESTAMP,
+                    CURRENT_TIMESTAMP,
+                    ?,
+                    ?
+                )
+                """, "Test Worker", "COMPLETED", fileId);
 
         // When & Then
-        assertThatThrownBy(
-                () -> fileService.delete(fileId)
-        ).isInstanceOf(
-                DataIntegrityViolationException.class
-        );
+        assertThatThrownBy(() -> fileService.delete(fileId)).isInstanceOf(
+                DataIntegrityViolationException.class);
 
-        assertFilePreserved(
-                fileId,
-                storagePath,
-                data
-        );
+        assertFilePreserved(fileId, storagePath, data);
     }
 
     private String getStoragePath(Long fileId) {
-        return binaryContentRepository.findById(fileId)
-                .orElseThrow()
-                .getStoragePath();
+        return binaryContentRepository.findById(fileId).orElseThrow().getStoragePath();
     }
 
-    private void assertFilePreserved(
-            Long fileId,
-            String storagePath,
-            byte[] originalData
-    ) throws IOException {
+    private void assertFilePreserved(Long fileId, String storagePath, byte[] originalData)
+            throws IOException {
 
-        Path originalFile =
-                STORAGE_DIRECTORY.resolve(storagePath);
+        Path originalFile = STORAGE_DIRECTORY.resolve(storagePath);
 
-        Path trashFile = STORAGE_DIRECTORY
-                .resolve(".trash")
-                .resolve(storagePath);
+        Path trashFile = STORAGE_DIRECTORY.resolve(".trash").resolve(storagePath);
 
-        assertThat(
-                binaryContentRepository.existsById(fileId)
-        ).isTrue();
+        assertThat(binaryContentRepository.existsById(fileId)).isTrue();
 
         assertThat(originalFile).isRegularFile();
 
-        assertThat(
-                Files.readAllBytes(originalFile)
-        ).isEqualTo(originalData);
+        assertThat(Files.readAllBytes(originalFile)).isEqualTo(originalData);
 
         assertThat(trashFile).doesNotExist();
     }

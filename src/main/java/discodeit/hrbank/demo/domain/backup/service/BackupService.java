@@ -1,16 +1,14 @@
 package discodeit.hrbank.demo.domain.backup.service;
 
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-
+import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import discodeit.hrbank.demo.domain.backup.dto.BackupResponseDto;
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
@@ -54,10 +52,8 @@ public class BackupService {
         }
     }
 
-    private BackupResponseDto handleBackupFailure(
-            BackupResponseDto historyDto,
-            RuntimeException cause
-    ) {
+    private BackupResponseDto handleBackupFailure(BackupResponseDto historyDto,
+                                                  RuntimeException cause) {
         Path logFilePath = null;
 
         try {
@@ -80,11 +76,8 @@ public class BackupService {
                     e.addSuppressed(statusException);
                 }
 
-                log.error(
-                        "Failed to update backup status. historyId={}",
-                        historyDto.id(),
-                        statusException
-                );
+                log.error("Failed to update backup status. historyId={}", historyDto.id(),
+                        statusException);
             }
 
             throw e;

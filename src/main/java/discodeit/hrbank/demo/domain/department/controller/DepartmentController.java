@@ -1,5 +1,14 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
+import discodeit.hrbank.demo.domain.department.controller.api.DepartmentApi;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
+import discodeit.hrbank.demo.domain.department.service.DepartmentService;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,16 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import discodeit.hrbank.demo.domain.department.controller.api.DepartmentApi;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
-import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
-import discodeit.hrbank.demo.domain.department.service.DepartmentService;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import lombok.RequiredArgsConstructor;
-
 @Validated
 @RestController
 @RequestMapping("/api/departments")
@@ -32,16 +31,13 @@ public class DepartmentController implements DepartmentApi {
 
     @PostMapping
     public ResponseEntity<DepartmentResponseDto> create(
-            @RequestBody DepartmentCreateRequestDto request
-    ) {
+            @RequestBody DepartmentCreateRequestDto request) {
         return ResponseEntity.ok(departmentService.create(request));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<DepartmentResponseDto> update(
-            @PathVariable("id") Long id,
-            @RequestBody DepartmentUpdateRequestDto request
-    ) {
+    public ResponseEntity<DepartmentResponseDto> update(@PathVariable("id") Long id,
+                                                        @RequestBody DepartmentUpdateRequestDto request) {
         return ResponseEntity.ok(departmentService.update(id, request));
     }
 
@@ -58,20 +54,15 @@ public class DepartmentController implements DepartmentApi {
             @RequestParam(name = "sortDirection", required = false) String sortDirection,
             @RequestParam(name = "cursor", required = false) String cursor,
             @RequestParam(name = "idAfter", required = false) Long idAfter,
-            @RequestParam(name = "size", required = false) Integer size
-    ) {
-        return ResponseEntity.ok(departmentService.findAll(
-                nameOrDescription,
-                sortField,
-                sortDirection,
-                cursor,
-                idAfter,
-                size
-        ));
+            @RequestParam(name = "size", required = false) Integer size) {
+        return ResponseEntity.ok(
+                departmentService.findAll(nameOrDescription, sortField, sortDirection, cursor,
+                        idAfter, size));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<DepartmentResponseDto> findById(@NotNull @Positive @PathVariable Long id) {
+    public ResponseEntity<DepartmentResponseDto> findById(
+            @NotNull @Positive @PathVariable Long id) {
         return ResponseEntity.ok(departmentService.findById(id));
     }
 }

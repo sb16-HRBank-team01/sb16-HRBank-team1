@@ -5,6 +5,8 @@ import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,9 +18,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,9 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:employee-trend-test;MODE=PostgreSQL",
-        "spring.sql.init.mode=never",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
-})
+        "spring.sql.init.mode=never", "spring.jpa.hibernate.ddl-auto=create-drop"})
 @Transactional
 class DashboardCountDistributionControllerTest {
 
@@ -55,12 +52,14 @@ class DashboardCountDistributionControllerTest {
         add(team, "former", today, EmployeeStatus.RESIGNED);
         add(team, "future", today.plusDays(1), EmployeeStatus.ACTIVE);
 
-        mvc.perform(get(COUNT))
-                .andExpect(status().isOk()).andExpect(content().string("4"));
-        mvc.perform(get(COUNT).param("fromDate", first.toString()).param("toDate", today.toString()))
-                .andExpect(status().isOk()).andExpect(content().string("3"));
+        mvc.perform(get(COUNT)).andExpect(status().isOk()).andExpect(content().string("4"));
+        mvc.perform(
+                        get(COUNT).param("fromDate", first.toString()).param("toDate", today.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string("3"));
         mvc.perform(get(COUNT).param("fromDate", first.toString()).param("status", "ACTIVE"))
-                .andExpect(status().isOk()).andExpect(content().string("1"));
+                .andExpect(status().isOk())
+                .andExpect(content().string("1"));
     }
 
     @Test
@@ -98,13 +97,11 @@ class DashboardCountDistributionControllerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({
-            "/api/employees/count?fromDate=2025-02-01&toDate=2025-01-31, INVALID_DATE_RANGE",
+    @CsvSource({"/api/employees/count?fromDate=2025-02-01&toDate=2025-01-31, INVALID_DATE_RANGE",
             "/api/employees/count?fromDate=invalid, INVALID_PARAMETER_TYPE",
             "/api/employees/count?status=UNKNOWN, INVALID_PARAMETER_TYPE",
             "/api/employees/stats/distribution?groupBy=name, INVALID_GROUP_BY",
-            "/api/employees/stats/distribution?status=UNKNOWN, INVALID_PARAMETER_TYPE"
-    })
+            "/api/employees/stats/distribution?status=UNKNOWN, INVALID_PARAMETER_TYPE"})
     void reportsBadRequest(String url, ExceptionCode error) throws Exception {
         mvc.perform(get(url))
                 .andExpect(status().isBadRequest())
@@ -119,7 +116,8 @@ class DashboardCountDistributionControllerTest {
     }
 
     private void add(Department department, String name, LocalDate date, EmployeeStatus status) {
-        Employee employee = new Employee(name, name + "@example.test", department, "팀원", date, null);
+        Employee employee = new Employee(name, name + "@example.test", department, "팀원", date,
+                null);
         employee.update(null, null, null, null, null, status);
         em.persist(employee);
     }

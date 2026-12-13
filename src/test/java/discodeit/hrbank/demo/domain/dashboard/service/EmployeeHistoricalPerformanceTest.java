@@ -2,15 +2,6 @@ package discodeit.hrbank.demo.domain.dashboard.service;
 
 import com.sun.management.ThreadMXBean;
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-
 import java.lang.management.ManagementFactory;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -21,6 +12,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.LongAccumulator;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,14 +30,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 할당량은 호출 스레드에서 측정한 누적 바이트이며 최대 힙 사용량과 다르다.
  */
 @EnabledIfEnvironmentVariable(named = "HRBANK_BENCHMARK", matches = "true")
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:history-benchmark;MODE=PostgreSQL",
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:history-benchmark;MODE=PostgreSQL",
         "spring.datasource.driver-class-name=org.h2.Driver",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.show-sql=false",
-        "spring.sql.init.mode=never",
-        "scheduler.backup.rate=3600000"
-})
+        "spring.jpa.hibernate.ddl-auto=create-drop", "spring.jpa.show-sql=false",
+        "spring.sql.init.mode=never", "scheduler.backup.rate=3600000"})
 @DirtiesContext
 class EmployeeHistoricalPerformanceTest {
 
@@ -47,6 +42,10 @@ class EmployeeHistoricalPerformanceTest {
             .toList();
     private static final int RUNS = 5;
     private static final String PG_PORT = System.getenv("HRBANK_BENCHMARK_PG_PORT");
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private EmployeeHistoricalService service;
 
     @DynamicPropertySource
     static void localPostgres(DynamicPropertyRegistry properties) {
@@ -58,14 +57,10 @@ class EmployeeHistoricalPerformanceTest {
                 () -> "jdbc:postgresql://127.0.0.1:" + port + "/history_benchmark");
         properties.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         properties.add("spring.datasource.username", () -> "benchmark");
-        properties.add("spring.datasource.password", () -> System.getenv("HRBANK_BENCHMARK_PG_PASSWORD"));
+        properties.add("spring.datasource.password",
+                () -> System.getenv("HRBANK_BENCHMARK_PG_PASSWORD"));
         properties.add("spring.jpa.hibernate.ddl-auto", () -> "none");
     }
-
-    @Autowired
-    private JdbcTemplate jdbc;
-    @Autowired
-    private EmployeeHistoricalService service;
 
     @Test
     void restoreTwelveMonthEnds() {
@@ -98,11 +93,11 @@ class EmployeeHistoricalPerformanceTest {
             Arrays.sort(elapsed);
             Arrays.sort(allocated);
             System.out.printf(Locale.ROOT,
-                    "BENCHMARK db=%s employees=%d runs=%d medianMs=%.1f rangeMs=%.1f..%.1f "
-                            + "medianAllocatedMiB=%.1f maxHeapMiB=%d%n",
-                    PG_PORT == null ? "H2" : "PostgreSQL",
-                    size, RUNS, elapsed[RUNS / 2], elapsed[0], elapsed[RUNS - 1],
-                    allocated[RUNS / 2], Runtime.getRuntime().maxMemory() / 1_048_576);
+                    "BENCHMARK db=%s employees=%d runs=%d medianMs=%.1f rangeMs=%.1f..%.1f " +
+                            "medianAllocatedMiB=%.1f maxHeapMiB=%d%n",
+                    PG_PORT == null ? "H2" : "PostgreSQL", size, RUNS, elapsed[RUNS / 2],
+                    elapsed[0], elapsed[RUNS - 1], allocated[RUNS / 2],
+                    Runtime.getRuntime().maxMemory() / 1_048_576);
             measureHeap(size);
         }
     }
@@ -117,8 +112,8 @@ class EmployeeHistoricalPerformanceTest {
             long baseline = memory.getHeapMemoryUsage().getUsed();
             peak.accumulate(baseline);
             var sampling = sampler.scheduleAtFixedRate(
-                    () -> peak.accumulate(memory.getHeapMemoryUsage().getUsed()),
-                    0, 2, TimeUnit.MILLISECONDS);
+                    () -> peak.accumulate(memory.getHeapMemoryUsage().getUsed()), 0, 2,
+                    TimeUnit.MILLISECONDS);
             var result = service.aggregateStatisticsAtDates(MONTH_ENDS);
             sampling.cancel(false);
             peak.accumulate(memory.getHeapMemoryUsage().getUsed());
@@ -145,16 +140,17 @@ class EmployeeHistoricalPerformanceTest {
     // 7월 1일에 20% 퇴사, 20% 휴직, 나머지는 직함만 변경한다.
     private void insertEmployeesAndHistory(int first, int last) {
         jdbc.update("""
-                INSERT INTO employees (id, employee_number, name, email, department_id,
-                    position, hire_date, status, created_at, updated_at)
-                SELECT x, 'E' || x, 'Name' || x, x || '@example.test', 1, 'Senior',
-                    DATE '2024-01-01',
-                    CASE MOD(x, 5) WHEN 0 THEN 'RESIGNED' WHEN 1 THEN 'ON_LEAVE' ELSE 'ACTIVE' END,
-                    TIMESTAMP WITH TIME ZONE '2024-01-01 00:00:00+09:00',
-                    TIMESTAMP WITH TIME ZONE '2025-07-01 00:00:00+09:00'
-                FROM %s
-                """.formatted(PG_PORT == null ? "SYSTEM_RANGE(?, ?)" : "generate_series(?, ?) AS s(x)"),
-                first, last);
+                        INSERT INTO employees (id, employee_number, name, email, department_id,
+                            position, hire_date, status, created_at, updated_at)
+                        SELECT x, 'E' || x, 'Name' || x, x || '@example.test', 1, 'Senior',
+                            DATE '2024-01-01',
+                            CASE MOD(x, 5) WHEN 0 THEN 'RESIGNED' WHEN 1 THEN 'ON_LEAVE' ELSE 'ACTIVE' END,
+                            TIMESTAMP WITH TIME ZONE '2024-01-01 00:00:00+09:00',
+                            TIMESTAMP WITH TIME ZONE '2025-07-01 00:00:00+09:00'
+                        FROM %s
+                        """.formatted(
+                        PG_PORT == null ? "SYSTEM_RANGE(?, ?)" : "generate_series(?, ?) AS s(x)"), first,
+                last);
         jdbc.update("""
                 INSERT INTO employee_change_histories
                     (id, type, employee_number, employee_name, ip_address, created_at)

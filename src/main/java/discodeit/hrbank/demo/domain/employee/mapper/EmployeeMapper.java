@@ -1,10 +1,9 @@
 package discodeit.hrbank.demo.domain.employee.mapper;
 
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface EmployeeMapper {
