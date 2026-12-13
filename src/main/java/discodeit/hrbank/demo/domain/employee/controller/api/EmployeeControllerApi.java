@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.employee.controller.api;
 
+import io.swagger.v3.oas.annotations.Parameter;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -127,7 +129,9 @@ public interface EmployeeControllerApi {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hireDateFrom,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hireDateTo,
             @RequestParam(required = false) String status,
+            @Parameter(description = "이전 페이지 마지막 직원 ID. nextCursor 사용 시 생략 가능하며 기존 정렬값 사용 시 필수")
             @RequestParam(required = false) Long idAfter,
+            @Parameter(description = "이전 응답의 nextCursor를 그대로 전달합니다. 정렬 조건 변경 시 생략합니다.")
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "name") String sortField,
