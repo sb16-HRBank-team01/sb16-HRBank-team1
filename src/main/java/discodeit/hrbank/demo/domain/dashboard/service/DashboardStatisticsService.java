@@ -107,26 +107,9 @@ public class DashboardStatisticsService {
                                 statistics -> statistics
                         ));
 
-        List<LocalDate> missingDates = new ArrayList<>();
-
-        for (LocalDate date = startDate;
-             date.isBefore(today);
-             date = date.plusDays(1)) {
-
-            if (!statisticsMap.containsKey(date)) {
-                missingDates.add(date);
-            }
-        }
-
-        Optional<LocalDate> latestPastDate =
-                statisticsMap.keySet().stream()
-                        .filter(date -> date.isBefore(today))
-                        .max(LocalDate::compareTo);
-
-        List<LocalDate> targetDates = new ArrayList<>(missingDates);
-
-        latestPastDate.ifPresent(targetDates::add);
-        targetDates.add(today);
+        // 등록일 기준으로 이미 저장된 통계도 한 번의 배치 순회로 보정한다.
+        List<LocalDate> targetDates = startDate.datesUntil(today.plusDays(1)).toList();
+        int missingDays = 0;
 
         Map<LocalDate, EmployeeStatistics> aggregatedStatistics =
                 employeeHistoricalService.aggregateStatisticsAtDates(
@@ -163,6 +146,9 @@ public class DashboardStatisticsService {
 
             } else {
 
+                if (date.isBefore(today)) {
+                    missingDays++;
+                }
                 newStatistics.add(
                         new DashboardStatistics(
                                 statistics.totalEmployees(),
@@ -179,6 +165,6 @@ public class DashboardStatisticsService {
             dashboardStatisticsRepository.saveAll(newStatistics);
         }
 
-        return missingDates.size();
+        return missingDays;
     }
 }

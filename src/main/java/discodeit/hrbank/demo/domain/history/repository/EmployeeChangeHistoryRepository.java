@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -17,6 +18,21 @@ import jakarta.persistence.QueryHint;
 public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeChangeHistory, Long>, EmployeeChangeHistoryQueryRepository {
 
     Optional<EmployeeChangeHistory> findTopByOrderByCreatedAtDesc();
+
+    interface StatusChange {
+        Instant getChangedAt();
+        String getBeforeStatus();
+    }
+
+    @Query("""
+            SELECT h.createdAt AS changedAt, d.beforeValue AS beforeStatus
+            FROM EmployeeChangeHistory h JOIN h.diffLogs d
+            WHERE h.employeeNumber = :number AND h.createdAt >= :start
+              AND h.type = discodeit.hrbank.demo.domain.history.entity.ChangeType.UPDATED
+              AND d.propertyName = 'status'
+            ORDER BY h.createdAt DESC, h.id DESC
+            """)
+    List<StatusChange> findStatusChanges(String number, Instant start);
 
     long countByCreatedAtBetween(Instant fromDate, Instant toDate);
 

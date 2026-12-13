@@ -44,7 +44,7 @@ class DashboardStatisticsServiceTest {
     private final LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
 
     @Test
-    void restartRecountsLastStoredDayAndFillsOnlyMissingDays() {
+    void restartRecountsStoredDaysAndInsertsOnlyMissingDays() {
         LocalDate start = today.minusDays(4);
         LocalDate last = today.minusDays(3);
         LocalDate missing = today.minusDays(2);
@@ -55,8 +55,9 @@ class DashboardStatisticsServiceTest {
         when(repository.findByStatisticsDateBetweenOrderByStatisticsDateAsc(start, today))
                 .thenReturn(List.of(older, stale, current));
         when(history.aggregateStatisticsAtDates(argThat(dates ->
-                dates.size() == 4 && dates.containsAll(List.of(last, missing, yesterday, today)))))
+                dates.equals(List.of(start, last, missing, yesterday, today)))))
                 .thenReturn(Map.of(
+                        start, new EmployeeStatistics(11, 10, 1),
                         last, new EmployeeStatistics(11, 8, 2),
                         missing, new EmployeeStatistics(12, 9, 2),
                         yesterday, new EmployeeStatistics(13, 10, 2),
@@ -66,7 +67,8 @@ class DashboardStatisticsServiceTest {
 
         assertThat(service.initializeStatistics(start, today)).isEqualTo(2);
 
-        assertThat(older.getTotalEmployees()).isEqualTo(10L);
+        assertThat(older.getTotalEmployees()).isEqualTo(11L);
+        assertThat(older.getTotalDepartments()).isEqualTo(2L);
         assertThat(stale.getTotalEmployees()).isEqualTo(11L);
         assertThat(stale.getTotalDepartments()).isEqualTo(3L);
         assertThat(current.getTotalEmployees()).isEqualTo(14L);
