@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.employee.repository;
 
 import org.hibernate.jpa.HibernateHints;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,10 +17,11 @@ import java.util.stream.Stream;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
+import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection;
 import jakarta.persistence.QueryHint;
 
 @Repository
-public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+public interface EmployeeRepository extends JpaRepository<Employee, Long>, EmployeeQueryRepository {
     Optional<Employee> findByEmail(String email);
 
     @EntityGraph(attributePaths = {"department"})
@@ -49,6 +51,35 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     long countEmployeesByStatusesAndHireDate(
             @Param("statuses") List<EmployeeStatus> statuses,
             @Param("targetDate") LocalDate targetDate
+    );
+
+    default List<EmployeeStatisticsProjection> findStatisticsBatch(String cursor, Pageable page) {
+        return cursor == null ? findFirstStatisticsBatch(page) : findNextStatisticsBatch(cursor, page);
+    }
+
+    @Query("""
+            SELECT new discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection(
+                e.employeeNumber, e.hireDate, e.status, e.createdAt
+            )
+            FROM Employee e
+            ORDER BY e.employeeNumber ASC
+            """)
+    List<EmployeeStatisticsProjection> findFirstStatisticsBatch(Pageable pageable);
+
+    @Query("""
+            SELECT new discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection(
+                e.employeeNumber,
+                e.hireDate,
+                e.status,
+                e.createdAt
+            )
+            FROM Employee e
+            WHERE e.employeeNumber > :lastEmployeeNumber
+            ORDER BY e.employeeNumber ASC
+            """)
+    List<EmployeeStatisticsProjection> findNextStatisticsBatch(
+            @Param("lastEmployeeNumber") String lastEmployeeNumber,
+            Pageable pageable
     );
 
     @Query("""

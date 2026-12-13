@@ -145,8 +145,7 @@ public class BackupHistoryService {
         boolean hasNext = backupHistories.size() > request.size();
 
         List<BackupHistory> pageContent = backupHistories.subList(
-                0,
-                Math.min(backupHistories.size(), request.size())
+                0, Math.min(backupHistories.size(), request.size())
         );
         List<BackupResponseDto> content = pageContent.stream()
                 .map(backupHistoryMapper::toBackupDto)
