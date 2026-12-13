@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.employee.controller;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,12 +15,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.service.EmployeeService;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
@@ -102,19 +105,36 @@ public class EmployeeController {
                         ClientIpExtractor.extract(request)
                 );
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(employee);
+        return ResponseEntity.ok(employee);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<EmployeeResponseDto> findEmployee(
-            @PathVariable Long id
-    ) {
-        EmployeeResponseDto employee =
-                employeeService.findById(id);
-
+    public ResponseEntity<EmployeeResponseDto> findEmployee(@PathVariable Long id) {
+        EmployeeResponseDto employee = employeeService.findById(id);
         return ResponseEntity.ok(employee);
+    }
+
+    @GetMapping
+    public ResponseEntity<CursorPageResponseDto<EmployeeResponseDto>> findAllEmployees(
+            @RequestParam(required = false) String nameOrEmail,
+            @RequestParam(required = false) String employeeNumber,
+            @RequestParam(required = false) String departmentName,
+            @RequestParam(required = false) String position,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hireDateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hireDateTo,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long idAfter,
+            @RequestParam(required = false) String cursor,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "name") String sortField,
+            @RequestParam(defaultValue = "asc") String sortDirection
+    ) {
+        EmployeeSearchRequestDto request = EmployeeSearchRequestDto.fromSearchParameters(
+                nameOrEmail, employeeNumber, departmentName, position,
+                hireDateFrom, hireDateTo, status,
+                idAfter, cursor, size, sortField, sortDirection
+        );
+        return ResponseEntity.ok(employeeService.findAllEmployees(request));
     }
 
     @Operation(
