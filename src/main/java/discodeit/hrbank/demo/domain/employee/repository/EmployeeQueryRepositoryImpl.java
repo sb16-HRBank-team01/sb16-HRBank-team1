@@ -6,6 +6,7 @@ import java.util.List;
 
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -20,6 +21,19 @@ import lombok.RequiredArgsConstructor;
 public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
 
     private final EntityManager entityManager;
+
+    @Override
+    public long countEmployees(EmployeeStatus status, LocalDate fromDate, LocalDate toDate) {
+        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> query = builder.createQuery(Long.class);
+        Root<Employee> employee = query.from(Employee.class);
+        List<Predicate> conditions = createStatusAndHireDateConditions(
+                builder, employee, status, fromDate, toDate);
+
+        query.select(builder.count(employee))
+                .where(conditions.toArray(Predicate[]::new));
+        return entityManager.createQuery(query).getSingleResult();
+    }
 
     @Override
     public List<Employee> findBySearchCondition(EmployeeSearchRequestDto request) {
@@ -71,7 +85,8 @@ public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
             Root<Employee> employee,
             EmployeeSearchRequestDto request
     ) {
-        List<Predicate> conditions = new ArrayList<>();
+        List<Predicate> conditions = createStatusAndHireDateConditions(
+                builder, employee, request.status(), request.hireDateFrom(), request.hireDateTo());
 
         // 이름 또는 이메일 부분 일치: (name LIKE '%값%' OR email LIKE '%값%')
         if (request.nameOrEmail() != null && !request.nameOrEmail().isBlank()) {
@@ -107,22 +122,22 @@ public class EmployeeQueryRepositoryImpl implements EmployeeQueryRepository {
             );
         }
 
-        if (request.hireDateFrom() != null) {
-            conditions.add(
-                    builder.greaterThanOrEqualTo(employee.<LocalDate>get("hireDate"), request.hireDateFrom())
-            );
-        }
+        return conditions;
+    }
 
-        if (request.hireDateTo() != null) {
-            conditions.add(
-                    builder.lessThanOrEqualTo(employee.<LocalDate>get("hireDate"), request.hireDateTo())
-            );
+    private List<Predicate> createStatusAndHireDateConditions(
+            CriteriaBuilder builder, Root<Employee> employee,
+            EmployeeStatus status, LocalDate fromDate, LocalDate toDate
+    ) {
+        List<Predicate> conditions = new ArrayList<>();
+        if (status != null) {
+            conditions.add(builder.equal(employee.get("status"), status));
         }
-
-        if (request.status() != null) {
-            conditions.add(
-                    builder.equal(employee.get("status"), request.status())
-            );
+        if (fromDate != null) {
+            conditions.add(builder.greaterThanOrEqualTo(employee.<LocalDate>get("hireDate"), fromDate));
+        }
+        if (toDate != null) {
+            conditions.add(builder.lessThanOrEqualTo(employee.<LocalDate>get("hireDate"), toDate));
         }
 
         return conditions;

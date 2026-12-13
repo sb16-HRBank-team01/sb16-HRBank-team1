@@ -65,6 +65,12 @@ class EmployeeCountDistributionRepositoryTest {
     }
 
     @Test
+    void activeCountIncludesEarlierHiresOnlyWhenStartDateIsOmitted() {
+        assertThat(employees.countEmployees(ACTIVE, null, END)).isEqualTo(3);
+        assertThat(employees.countEmployees(ACTIVE, START, END)).isEqualTo(2);
+    }
+
+    @Test
     void returnsZeroWhenNoHireDatesMatch() {
         assertThat(employees.countEmployees(null, null, START.minusDays(2))).isZero();
     }

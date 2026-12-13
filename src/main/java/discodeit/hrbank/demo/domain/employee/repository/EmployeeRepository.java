@@ -32,19 +32,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, Emplo
     @Query("""
             SELECT COUNT(e)
             FROM Employee e
-            WHERE (:status IS NULL OR e.status = :status)
-              AND (:fromDate IS NULL OR e.hireDate >= :fromDate)
-              AND e.hireDate <= :toDate
-            """)
-    long countEmployees(
-            @Param("status") EmployeeStatus status,
-            @Param("fromDate") LocalDate fromDate,
-            @Param("toDate") LocalDate toDate
-    );
-
-    @Query("""
-            SELECT COUNT(e)
-            FROM Employee e
             WHERE e.status IN :statuses
               AND e.hireDate <= :targetDate
             """)
