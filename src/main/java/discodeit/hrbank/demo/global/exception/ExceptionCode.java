@@ -47,6 +47,14 @@ public enum ExceptionCode {
 
     // 수정 이력 관리
     CHANGE_LOG_NOT_FOUND(HttpStatus.NOT_FOUND, "변경 이력을 찾을 수 없습니다."),
+    CHANGE_LOG_INVALID_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 이력 유형입니다."),
+    CHANGE_LOG_INVALID_PAGE_SIZE(HttpStatus.BAD_REQUEST, "페이지 크기는 1 이상 100 이하여야 합니다."),
+    CHANGE_LOG_INVALID_CURSOR_PAIR(HttpStatus.BAD_REQUEST, "cursor와 idAfter는 함께 전달해야 합니다."),
+    CHANGE_LOG_INVALID_ID_AFTER(HttpStatus.BAD_REQUEST, "idAfter는 양수여야 합니다."),
+    CHANGE_LOG_INVALID_CURSOR(HttpStatus.BAD_REQUEST, "정렬 필드에 맞지 않는 cursor 형식입니다."),
+    CHANGE_LOG_INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "지원하지 않는 정렬 필드입니다."),
+    CHANGE_LOG_INVALID_SORT_DIRECTION(HttpStatus.BAD_REQUEST, "지원하지 않는 정렬 방향입니다."),
+
     // 데이터 백업
     BACKUP_ALREADY_RUNNING(HttpStatus.CONFLICT, "이미 진행중인 백업이 존재합니다."),
     BACKUP_FILE_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 생성에 실패했습니다."),

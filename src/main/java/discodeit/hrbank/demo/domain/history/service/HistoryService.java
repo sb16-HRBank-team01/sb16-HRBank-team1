@@ -108,7 +108,7 @@ public class HistoryService {
                 : resolvedToDate.minus(7, ChronoUnit.DAYS);
 
         if (resolvedFromDate.isAfter(resolvedToDate)) {
-            throw new IllegalArgumentException("시작 일시는 종료 일시보다 늦을 수 없습니다.");
+            throw new BusinessLogicException(ExceptionCode.INVALID_DATE_TIME_RANGE);
         }
 
         return historyRepository.countByCreatedAtBetween(resolvedFromDate, resolvedToDate);
