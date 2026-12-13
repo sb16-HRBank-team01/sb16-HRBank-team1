@@ -27,7 +27,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     boolean existsByEmailAndIdNot(String email, Long id);
 
-    // 재직 상태 및 입사일 조건에 따른 직원 수 집계
     @Query("""
             SELECT COUNT(e)
             FROM Employee e
@@ -41,7 +40,17 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             @Param("toDate") LocalDate toDate
     );
 
-    // 부서별 직원 수 집계
+    @Query("""
+            SELECT COUNT(e)
+            FROM Employee e
+            WHERE e.status IN :statuses
+              AND e.hireDate <= :targetDate
+            """)
+    long countEmployeesByStatusesAndHireDate(
+            @Param("statuses") List<EmployeeStatus> statuses,
+            @Param("targetDate") LocalDate targetDate
+    );
+
     @Query("""
                 SELECT d.name AS groupKey,
                     COUNT(e) AS employeeCount
@@ -55,7 +64,6 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             @Param("status") EmployeeStatus status
     );
 
-    // 직무별 직원 수 집계
     @Query("""
                 SELECT e.position AS groupKey,
                     COUNT(e) AS employeeCount
