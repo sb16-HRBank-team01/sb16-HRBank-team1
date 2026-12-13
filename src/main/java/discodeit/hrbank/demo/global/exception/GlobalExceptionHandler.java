@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -38,6 +39,18 @@ public class GlobalExceptionHandler {
             NoSuchElementException e
     ) {
         return build(HttpStatus.NOT_FOUND, e.getMessage(), null);
+    }
+
+    // 404: 존재하지 않는 정적 리소스
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResourceFound(
+            NoResourceFoundException e
+    ) {
+        return build(
+                HttpStatus.NOT_FOUND,
+                "Resource not found.",
+                null
+        );
     }
 
     // 400: 유효하지 않은 상태
