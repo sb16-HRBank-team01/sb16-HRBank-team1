@@ -20,7 +20,6 @@ public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeC
 
     long countByCreatedAtBetween(Instant fromDate, Instant toDate);
 
-    // 생성·삭제는 상세가 없어도 직원의 존재 여부를 복원하는 데 필요하다.
     @QueryHints(@QueryHint(name = HibernateHints.HINT_FETCH_SIZE, value = "500"))
     @Query("""
             SELECT new discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection(
@@ -33,7 +32,7 @@ public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeC
             WHERE h.createdAt >= :cutoff
               AND (h.type <> discodeit.hrbank.demo.domain.history.entity.ChangeType.UPDATED
                    OR hire.id IS NOT NULL OR statusDiff.id IS NOT NULL)
-            ORDER BY h.createdAt DESC, h.id DESC
+            ORDER BY h.employeeNumber ASC, h.createdAt DESC, h.id DESC
             """)
     Stream<EmployeeHistoryProjection> findHistoriesForRestoration(
             @Param("cutoff") Instant cutoff

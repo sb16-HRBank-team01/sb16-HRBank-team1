@@ -53,6 +53,19 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
             @Param("targetDate") LocalDate targetDate
     );
 
+    default List<EmployeeStatisticsProjection> findStatisticsBatch(String cursor, Pageable page) {
+        return cursor == null ? findFirstStatisticsBatch(page) : findNextStatisticsBatch(cursor, page);
+    }
+
+    @Query("""
+            SELECT new discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection(
+                e.employeeNumber, e.hireDate, e.status, e.createdAt
+            )
+            FROM Employee e
+            ORDER BY e.employeeNumber ASC
+            """)
+    List<EmployeeStatisticsProjection> findFirstStatisticsBatch(Pageable pageable);
+
     @Query("""
             SELECT new discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection(
                 e.employeeNumber,
@@ -61,11 +74,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
                 e.createdAt
             )
             FROM Employee e
-            WHERE (:lastEmployeeNumber IS NULL
-                OR e.employeeNumber > :lastEmployeeNumber)
+            WHERE e.employeeNumber > :lastEmployeeNumber
             ORDER BY e.employeeNumber ASC
             """)
-    List<EmployeeStatisticsProjection> findStatisticsBatch(
+    List<EmployeeStatisticsProjection> findNextStatisticsBatch(
             @Param("lastEmployeeNumber") String lastEmployeeNumber,
             Pageable pageable
     );

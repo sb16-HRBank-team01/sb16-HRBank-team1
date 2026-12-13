@@ -10,11 +10,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeHistoricalState;
@@ -22,6 +24,7 @@ import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection;
+import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 import discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
@@ -41,25 +44,15 @@ public class EmployeeHistoricalService {
     private final EmployeeChangeHistoryRepository employeeChangeHistoryRepository;
 
     public long countEmployeesAt(LocalDate targetDate) {
-        return restoreEmployeesAt(targetDate).stream().filter(employee -> employee.isCountableAt(targetDate)).count();
+        validateTargetDate(targetDate);
+        return aggregateStatisticsAtDates(List.of(targetDate)).get(targetDate).countableEmployees();
     }
 
     public List<EmployeeHistoricalState> restoreEmployeesAt(LocalDate targetDate) {
         validateTargetDate(targetDate);
-
-        Instant cutoff = getCutoff(targetDate);
-
-        Map<String, EmployeeHistoricalState> states = new HashMap<>();
-        Map<String, Instant> registrationDates = new HashMap<>();
-
-        initializeEmployeeStates(states, registrationDates);
-
-        try (Stream<EmployeeHistoryProjection> histories =
-                     employeeChangeHistoryRepository.findHistoriesForRestoration(cutoff)) {
-            histories.forEachOrdered(history -> applyHistory(states, history));
-        }
-
-        return states.values().stream().filter(employee -> isRegisteredBefore(employee.employeeNumber(), registrationDates, cutoff)).toList();
+        List<EmployeeHistoricalState> restored = new ArrayList<>();
+        replay(List.of(targetDate), (index, state) -> restored.add(state));
+        return List.copyOf(restored);
     }
 
     public Map<LocalDate, EmployeeStatistics> aggregateStatisticsBetween(LocalDate startDate, LocalDate endDate) {
@@ -88,150 +81,90 @@ public class EmployeeHistoricalService {
 
         List<LocalDate> sortedDates = targetDates.stream().distinct().sorted(Comparator.reverseOrder()).toList();
 
-        Map<String, EmployeeHistoricalState> states = new HashMap<>();
-        Map<String, Instant> registrationDates = new HashMap<>();
-
-        initializeEmployeeStates(states, registrationDates);
-
-        LocalDate earliestDate = sortedDates.get(sortedDates.size() - 1);
-
-        Instant earliestCutoff = getCutoff(earliestDate);
-
-        Map<LocalDate, EmployeeStatistics> results = new HashMap<>();
-
-        try (Stream<EmployeeHistoryProjection> histories =
-                     employeeChangeHistoryRepository.findHistoriesForRestoration(earliestCutoff)) {
-            Iterator<EmployeeHistoryProjection> iterator = histories.iterator();
-            EmployeeHistoryProjection history = iterator.hasNext() ? iterator.next() : null;
-
-            // 다음 기준일에 필요한 첫 이력을 유지하면서 최신순으로 한 번만 읽는다.
-            for (LocalDate date : sortedDates) {
-                Instant cutoff = getCutoff(date);
-                while (history != null && !history.createdAt().isBefore(cutoff)) {
-                    applyHistory(states, history);
-                    history = iterator.hasNext() ? iterator.next() : null;
-                }
-                results.put(date, aggregateStatistics(states, registrationDates, date, cutoff));
+        long[] totals = new long[sortedDates.size()];
+        long[] active = new long[sortedDates.size()];
+        long[] resigned = new long[sortedDates.size()];
+        replay(sortedDates, (i, state) -> {
+            if (state.hireDate().isAfter(sortedDates.get(i))) {
+                return;
             }
-        }
-
-        return results;
-    }
-
-    private void initializeEmployeeStates(
-            Map<String, EmployeeHistoricalState> states,
-            Map<String, Instant> registrationDates
-    ) {
-        Pageable pageable = PageRequest.of(0, BATCH_SIZE);
-
-        String lastEmployeeNumber = null;
-
-        while (true) {
-
-            List<EmployeeStatisticsProjection> employees =
-                    employeeRepository.findStatisticsBatch(
-                            lastEmployeeNumber,
-                            pageable
-                    );
-
-            if (employees.isEmpty()) {
-                break;
-            }
-
-            for (EmployeeStatisticsProjection employee : employees) {
-
-                if (employee.createdAt() == null
-                        || employee.hireDate() == null
-                        || employee.status() == null) {
-                    throw new BusinessLogicException(
-                            ExceptionCode.HISTORICAL_DATA_INCOMPLETE
-                    );
-                }
-
-                String employeeNumber = employee.employeeNumber();
-
-                states.put(
-                        employeeNumber,
-                        new EmployeeHistoricalState(
-                                employeeNumber,
-                                employee.hireDate(),
-                                employee.status()
-                        )
-                );
-
-                registrationDates.put(
-                        employeeNumber,
-                        employee.createdAt()
-                );
-            }
-
-            if (employees.size() < BATCH_SIZE) {
-                break;
-            }
-
-            lastEmployeeNumber = employees
-                    .get(employees.size() - 1)
-                    .employeeNumber();
-        }
-    }
-
-    private void applyHistory(Map<String, EmployeeHistoricalState> states, EmployeeHistoryProjection history) {
-        String employeeNumber = history.employeeNumber();
-
-        switch (history.type()) {
-
-            case CREATED -> states.remove(employeeNumber);
-
-            case UPDATED -> {
-
-                EmployeeHistoricalState currentState = states.get(employeeNumber);
-
-                if (currentState == null) {
-                    throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
-                }
-
-                states.put(employeeNumber, restoreBeforeState(history, currentState));
-            }
-
-            case DELETED -> states.put(employeeNumber, restoreBeforeState(history, null));
-        }
-    }
-
-    private EmployeeStatistics aggregateStatistics(Map<String, EmployeeHistoricalState> states, Map<String, Instant> registrationDates, LocalDate targetDate, Instant cutoff) {
-        long totalEmployees = 0;
-        long activeEmployees = 0;
-        long resignedEmployees = 0;
-
-        for (EmployeeHistoricalState employee : states.values()) {
-
-            if (!isRegisteredBefore(employee.employeeNumber(), registrationDates, cutoff)) {
-                continue;
-            }
-
-            if (employee.hireDate().isAfter(targetDate)) {
-                continue;
-            }
-
-            totalEmployees++;
-
-            switch (employee.status()) {
-
-                case ACTIVE -> activeEmployees++;
-
-                case RESIGNED -> resignedEmployees++;
-
+            totals[i]++;
+            switch (state.status()) {
+                case ACTIVE -> active[i]++;
+                case RESIGNED -> resigned[i]++;
                 case ON_LEAVE -> {
                 }
             }
-        }
+        });
 
-        return new EmployeeStatistics(totalEmployees, activeEmployees, resignedEmployees);
+        Map<LocalDate, EmployeeStatistics> results = new HashMap<>();
+        for (int i = 0; i < sortedDates.size(); i++) {
+            results.put(sortedDates.get(i), new EmployeeStatistics(totals[i], active[i], resigned[i]));
+        }
+        return results;
     }
 
-    private boolean isRegisteredBefore(String employeeNumber, Map<String, Instant> registrationDates, Instant cutoff) {
-        Instant registeredAt = registrationDates.get(employeeNumber);
+    private void replay(List<LocalDate> dates, BiConsumer<Integer, EmployeeHistoricalState> accept) {
+        Instant[] cutoffs = dates.stream().map(this::getCutoff).toArray(Instant[]::new);
+        Pageable page = PageRequest.of(0, BATCH_SIZE);
+        String cursor = null;
 
-        return registeredAt == null || registeredAt.isBefore(cutoff);
+        try (Stream<EmployeeHistoryProjection> histories = employeeChangeHistoryRepository
+                .findHistoriesForRestoration(cutoffs[cutoffs.length - 1])) {
+            Iterator<EmployeeHistoryProjection> iterator = histories.iterator();
+            EmployeeHistoryProjection next = iterator.hasNext() ? iterator.next() : null;
+            while (true) {
+                var batch = employeeRepository.findStatisticsBatch(cursor, page);
+                for (EmployeeStatisticsProjection employee : batch) {
+                    while (next != null && next.type() == ChangeType.DELETED) {
+                        next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, accept);
+                    }
+                    next = replayEmployee(employee.employeeNumber(), employee, next, iterator, cutoffs, accept);
+                }
+                if (batch.size() < BATCH_SIZE) {
+                    break;
+                }
+                cursor = batch.get(batch.size() - 1).employeeNumber();
+            }
+            while (next != null) {
+                next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, accept);
+            }
+        }
+    }
+
+    private EmployeeHistoryProjection replayEmployee(
+            String number, EmployeeStatisticsProjection employee,
+            EmployeeHistoryProjection next, Iterator<EmployeeHistoryProjection> iterator,
+            Instant[] cutoffs, BiConsumer<Integer, EmployeeHistoricalState> accept
+    ) {
+        EmployeeHistoricalState state = null;
+        if (employee != null) {
+            if (employee.createdAt() == null || employee.hireDate() == null || employee.status() == null) {
+                throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
+            }
+            state = new EmployeeHistoricalState(number, employee.hireDate(), employee.status());
+        }
+
+        for (int i = 0; i < cutoffs.length; i++) {
+            while (next != null && number.equals(next.employeeNumber())
+                    && !next.createdAt().isBefore(cutoffs[i])) {
+                state = switch (next.type()) {
+                    case CREATED -> null;
+                    case DELETED -> restoreBeforeState(next, null);
+                    case UPDATED -> {
+                        if (state == null) {
+                            throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
+                        }
+                        yield restoreBeforeState(next, state);
+                    }
+                };
+                next = iterator.hasNext() ? iterator.next() : null;
+            }
+            if (state != null && (employee == null || employee.createdAt().isBefore(cutoffs[i]))) {
+                accept.accept(i, state);
+            }
+        }
+        return next;
     }
 
     private EmployeeHistoricalState restoreBeforeState(EmployeeHistoryProjection history, EmployeeHistoricalState currentState) {
