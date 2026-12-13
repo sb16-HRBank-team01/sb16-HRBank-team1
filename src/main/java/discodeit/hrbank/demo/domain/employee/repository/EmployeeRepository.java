@@ -19,7 +19,7 @@ import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistr
 import jakarta.persistence.QueryHint;
 
 @Repository
-public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+public interface EmployeeRepository extends JpaRepository<Employee, Long>, EmployeeQueryRepository {
     Optional<Employee> findByEmail(String email);
 
     @EntityGraph(attributePaths = {"department"})
