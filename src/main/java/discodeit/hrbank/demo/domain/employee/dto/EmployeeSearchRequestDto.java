@@ -51,12 +51,18 @@ public record EmployeeSearchRequestDto(
                 ? null
                 : parseStatus(status);
 
+        SortField field = SortField.fromFieldName(sortField);
+        Sort.Direction direction = Sort.Direction.fromString(sortDirection);
+        if (cursor != null) {
+            var decoded = EmployeeCursorCodec.decode(cursor, idAfter, field, direction);
+            idAfter = decoded.id();
+            cursor = decoded.sortValue();
+        }
+
         return new EmployeeSearchRequestDto(
                 nameOrEmail, employeeNumber, departmentName, position,
                 hireDateFrom, hireDateTo, employeeStatus,
-                idAfter, cursor, size,
-                SortField.fromFieldName(sortField),
-                Sort.Direction.fromString(sortDirection)
+                idAfter, cursor, size, field, direction
         );
     }
 

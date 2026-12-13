@@ -8,6 +8,7 @@ import java.util.List;
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
+import discodeit.hrbank.demo.domain.employee.dto.EmployeeCursorCodec;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
@@ -133,7 +134,7 @@ public class EmployeeService {
 
         Employee lastEmployee = hasNext ? pageContent.get(pageContent.size() - 1) : null;
 
-        String nextCursor = lastEmployee == null ? null : createNextCursor(lastEmployee, request.sortField());
+        String nextCursor = lastEmployee == null ? null : createNextCursor(lastEmployee, request);
 
         Long nextIdAfter = lastEmployee == null ? null : lastEmployee.getId();
 
@@ -149,14 +150,15 @@ public class EmployeeService {
         );
     }
 
-    private String createNextCursor(Employee employee, EmployeeSearchRequestDto.SortField sortField) {
-        return switch (sortField) {
+    private String createNextCursor(Employee employee, EmployeeSearchRequestDto request) {
+        String sortValue = switch (request.sortField()) {
             case NAME -> employee.getName();
 
             case EMPLOYEE_NUMBER -> employee.getEmployeeNumber();
 
             case HIRE_DATE -> employee.getHireDate().toString();
         };
+        return EmployeeCursorCodec.encode(employee.getId(), sortValue, request);
     }
 
     public void delete(Long employeeId, String memo, String ipAddress) {
