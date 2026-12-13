@@ -6,6 +6,7 @@ import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.Locale;
 
 import discodeit.hrbank.demo.domain.history.entity.ChangeType;
 
@@ -43,13 +44,9 @@ public record ChangeLogSearchRequestDto(
             String sortField,
             String sortDirection
     ) {
-        ChangeType changeType = (type == null || type.isBlank())
-                ? null
-                : parseChangeType(type);
-
         return new ChangeLogSearchRequestDto(
                 employeeNumber,
-                changeType,
+                parseChangeType(type),
                 memo,
                 ipAddress,
                 atFrom,
@@ -63,8 +60,11 @@ public record ChangeLogSearchRequestDto(
     }
 
     private static ChangeType parseChangeType(String type) {
+        if (type == null || type.isBlank() || "ALL".equalsIgnoreCase(type.trim())) {
+            return null;
+        }
         try {
-            return ChangeType.valueOf(type.trim().toUpperCase());
+            return ChangeType.valueOf(type.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("지원하지 않는 이력 유형입니다: " + type);
         }
