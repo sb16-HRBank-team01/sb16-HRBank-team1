@@ -49,13 +49,13 @@ public enum ExceptionCode {
     // 파일 관리
     INVALID_FILE_ID(HttpStatus.BAD_REQUEST, "유효하지 않은 파일 ID입니다."),
     FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "파일을 찾을 수 없습니다."),
-    FILE_TRANSACTION_REQUIRED(HttpStatus.BAD_REQUEST, "파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다."),
+    FILE_TRANSACTION_REQUIRED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다."),
     FILE_REQUEST_REQUIRED(HttpStatus.BAD_REQUEST, "파일 저장 요청은 필수입니다."),
     INVALID_FILE_REQUEST(HttpStatus.BAD_REQUEST, "유효하지 않은 파일 저장 요청입니다."),
     INVALID_FILE_NAME(HttpStatus.BAD_REQUEST, "유효하지 않은 파일명입니다."),
     INVALID_FILE_TYPE(HttpStatus.BAD_REQUEST, "유효하지 않은 파일 유형입니다."),
     FILE_DATA_REQUIRED(HttpStatus.BAD_REQUEST, "파일 데이터는 필수입니다."),
-    STORED_FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "저장된 파일을 찾을 수 없습니다."),
+    STORED_FILE_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, "저장된 파일을 찾을 수 없습니다."),
     FILE_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 저장에 실패했습니다."),
     FILE_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일을 읽는 데 실패했습니다."),
     FILE_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 삭제에 실패했습니다."),
@@ -65,9 +65,9 @@ public enum ExceptionCode {
     FILE_RESTORE_NOT_FOUND(HttpStatus.INTERNAL_SERVER_ERROR, "복원할 파일을 찾을 수 없습니다."),
     FILE_RESTORE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "파일 복원에 실패했습니다."),
     FILE_TRASH_DELETE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "임시 삭제 파일 제거에 실패했습니다."),
-    INVALID_TRASH_STORAGE_PATH(HttpStatus.BAD_REQUEST, "유효하지 않은 임시 삭제 경로입니다."),
-    INVALID_FILE_STORAGE_PATH(HttpStatus.BAD_REQUEST, "유효하지 않은 파일 저장 경로입니다."),
-    FORBIDDEN_FILE_STORAGE_PATH(HttpStatus.BAD_REQUEST, "허용되지 않는 파일 저장 경로입니다."),
+    INVALID_TRASH_STORAGE_PATH(HttpStatus.INTERNAL_SERVER_ERROR, "유효하지 않은 임시 삭제 경로입니다."),
+    INVALID_FILE_STORAGE_PATH(HttpStatus.INTERNAL_SERVER_ERROR, "유효하지 않은 파일 저장 경로입니다."),
+    FORBIDDEN_FILE_STORAGE_PATH(HttpStatus.INTERNAL_SERVER_ERROR, "허용되지 않는 파일 저장 경로입니다."),
     PROFILE_IMAGE_READ_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "프로필 이미지를 읽는 데 실패했습니다."),
 
     // 대시보드

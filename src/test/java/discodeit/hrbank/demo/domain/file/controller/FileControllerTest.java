@@ -237,7 +237,7 @@ class FileControllerTest {
     }
 
     @Test
-    @DisplayName("실제 저장 파일이 없으면 404 응답을 반환한다")
+    @DisplayName("실제 저장 파일이 없으면 500 응답을 반환한다")
     void downloadMissingStoredFile() throws Exception {
         // Given
         when(fileService.download(fileId))
@@ -248,12 +248,12 @@ class FileControllerTest {
 
         // When & Then
         mockMvc.perform(get("/api/files/{fileId}/download", fileId))
-                .andExpect(status().isNotFound())
+                .andExpect(status().isInternalServerError())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
                 .andExpect(jsonPath("$.timestamp").exists())
-                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.message")
                         .value("저장된 파일을 찾을 수 없습니다."))
                 .andExpect(jsonPath("$.details").doesNotExist());
