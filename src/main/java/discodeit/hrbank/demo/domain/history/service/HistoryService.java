@@ -1,5 +1,8 @@
 package discodeit.hrbank.demo.domain.history.service;
 
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -85,6 +88,16 @@ public class HistoryService {
                 totalElements,
                 hasNext
         );
+    }
+
+    @Transactional(readOnly = true)
+    public ChangeLogDetailResponseDto findChangeLogDetail(Long id) {
+        EmployeeChangeHistory history = historyRepository.findWithDiffLogsById(id)
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.CHANGE_LOG_NOT_FOUND
+                ));
+
+        return historyMapper.toDetailResponseDto(history);
     }
 
     @Transactional(readOnly = true)

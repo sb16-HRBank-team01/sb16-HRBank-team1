@@ -1,12 +1,10 @@
 package discodeit.hrbank.demo.domain.history.controller;
 
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
@@ -70,5 +68,12 @@ public class HistoryController implements HistoryApi {
     ) {
         return ResponseEntity.ok(
                 historyService.countChangeLogs(fromDate, toDate));
+    }
+    @Override
+    @GetMapping("/{id}")
+    public ResponseEntity<ChangeLogDetailResponseDto> getChangeLogDiffs(
+            @PathVariable("id") Long id
+    ) {
+        return ResponseEntity.ok(historyService.findChangeLogDetail(id));
     }
 }
