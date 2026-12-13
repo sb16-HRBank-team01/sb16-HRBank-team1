@@ -38,21 +38,13 @@ public class HistoryController implements HistoryApi {
             @RequestParam(name = "sortField", defaultValue = "at") String sortField,
             @RequestParam(name = "sortDirection", defaultValue = "desc") String sortDirection
     ) {
-        ChangeLogSearchRequestDto request;
+        ChangeLogSearchRequestDto request = ChangeLogSearchRequestDto.fromSearchParameters(
+                employeeNumber, type, memo, ipAddress,
+                atFrom, atTo, idAfter, cursor,
+                size, sortField, sortDirection
+        );
 
-        try {
-            request = ChangeLogSearchRequestDto.fromSearchParameters(
-                    employeeNumber, type, memo, ipAddress,
-                    atFrom, atTo, idAfter, cursor,
-                    size, sortField, sortDirection
-            );
-        } catch (IllegalArgumentException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, e.getMessage(), e);
-        }
-
-        return ResponseEntity.ok(
-                historyService.findAllChangeLogs(request));
+        return ResponseEntity.ok(historyService.findAllChangeLogs(request));
     }
 
     @Override
@@ -66,8 +58,7 @@ public class HistoryController implements HistoryApi {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
             Instant toDate
     ) {
-        return ResponseEntity.ok(
-                historyService.countChangeLogs(fromDate, toDate));
+        return ResponseEntity.ok(historyService.countChangeLogs(fromDate, toDate));
     }
     @Override
     @GetMapping("/{id}")

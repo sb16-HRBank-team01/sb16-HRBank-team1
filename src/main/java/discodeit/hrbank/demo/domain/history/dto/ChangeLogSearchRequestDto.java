@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.history.dto;
 
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
@@ -56,7 +58,7 @@ public record ChangeLogSearchRequestDto(
                 cursor,
                 size,
                 SortField.fromFieldName(sortField),
-                Sort.Direction.fromString(sortDirection)
+                parseSortDirection(sortDirection)
         );
     }
 
@@ -68,24 +70,34 @@ public record ChangeLogSearchRequestDto(
         }
     }
 
+    private static Sort.Direction parseSortDirection(String sortDirection) {
+        try {
+            return Sort.Direction.fromString(sortDirection);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessLogicException(
+                    ExceptionCode.CHANGE_LOG_INVALID_SORT_DIRECTION,
+                    "지원하지 않는 정렬 방향입니다: " + sortDirection, e);
+        }
+    }
+
     private static void validatePageSize(int size) {
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new IllegalArgumentException("size는 1 이상 100 이하여야 합니다.");
+            throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_PAGE_SIZE);
         }
     }
 
     private static void validateAtRange(Instant atFrom, Instant atTo) {
         if (atFrom != null && atTo != null && atFrom.isAfter(atTo)) {
-            throw new IllegalArgumentException("수정 일시 범위가 올바르지 않습니다.");
+            throw new BusinessLogicException(ExceptionCode.INVALID_DATE_TIME_RANGE);
         }
     }
 
     private static void validatePagination(Long idAfter, String cursor, SortField sortField) {
         if ((idAfter == null) != (cursor == null)) {
-            throw new IllegalArgumentException("cursor와 idAfter는 함께 전달해야 합니다.");
+            throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_CURSOR_PAIR);
         }
         if (idAfter != null && idAfter <= 0) {
-            throw new IllegalArgumentException("idAfter는 양수여야 합니다.");
+            throw new BusinessLogicException(ExceptionCode.CHANGE_LOG_INVALID_ID_AFTER);
         }
         if (cursor != null) {
             validateCursor(cursor, sortField);
@@ -97,10 +109,14 @@ public record ChangeLogSearchRequestDto(
             try {
                 Instant.parse(cursor);
             } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("정렬 필드(at)에 맞지 않는 cursor 형식입니다.");
+                throw new BusinessLogicException(
+                        ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
+                        "정렬 필드(at)에 맞지 않는 cursor 형식입니다.", e);
             }
         } else if (cursor.isBlank()) {
-            throw new IllegalArgumentException("정렬 필드(ipAddress)에 맞지 않는 cursor 형식입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.CHANGE_LOG_INVALID_CURSOR,
+                    "정렬 필드(ipAddress)에 맞지 않는 cursor 형식입니다.", null);
         }
     }
 
@@ -116,7 +132,11 @@ public record ChangeLogSearchRequestDto(
             return switch (fieldName) {
                 case "at" -> AT;
                 case "ipAddress" -> IP_ADDRESS;
-                default -> throw new IllegalArgumentException("지원하지 않는 정렬 필드입니다: " + fieldName);
+                default -> throw new BusinessLogicException(
+                        ExceptionCode.CHANGE_LOG_INVALID_SORT_FIELD,
+                        "지원하지 않는 정렬 필드입니다: " + fieldName,
+                        null
+                );
             };
         }
     }
