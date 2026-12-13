@@ -46,7 +46,7 @@ public class EmployeeController implements EmployeeControllerApi {
             @RequestPart("employee")
             EmployeeCreateRequestDto employeeCreateRequestDto,
 
-            @RequestPart(value = "profileImage", required = false)
+            @RequestPart(value = "profile", required = false)
             MultipartFile profileImage,
 
             HttpServletRequest request
@@ -104,7 +104,7 @@ public class EmployeeController implements EmployeeControllerApi {
             @Valid
             EmployeeUpdateRequestDto employeeUpdateRequestDto,
 
-            @RequestPart(value = "profileImage", required = false)
+            @RequestPart(value = "profile", required = false)
             MultipartFile profileImage,
 
             HttpServletRequest request
