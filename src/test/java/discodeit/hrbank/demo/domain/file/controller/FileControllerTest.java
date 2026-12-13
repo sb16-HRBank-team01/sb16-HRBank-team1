@@ -9,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -286,6 +288,44 @@ class FileControllerTest {
 
         verify(fileService).download(fileId);
     }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = ExceptionCode.class,
+            names = {
+                    "FILE_TRANSACTION_REQUIRED",
+                    "INVALID_TRASH_STORAGE_PATH",
+                    "INVALID_FILE_STORAGE_PATH",
+                    "FORBIDDEN_FILE_STORAGE_PATH"
+            }
+    )
+    @DisplayName("파일 관리 서버 내부 예외는 500 응답을 반환한다")
+    void fileInternalServerError(ExceptionCode exceptionCode)
+            throws Exception {
+
+        // Given
+        when(fileService.download(fileId))
+                .thenThrow(new BusinessLogicException(
+                        exceptionCode,
+                        "내부 저장소 정보",
+                        null
+                ));
+
+        // When & Then
+        mockMvc.perform(get("/api/files/{fileId}/download", fileId))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(
+                        MediaType.APPLICATION_JSON
+                ))
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.message")
+                        .value(exceptionCode.getMessage()))
+                .andExpect(jsonPath("$.details").doesNotExist());
+
+        verify(fileService).download(fileId);
+    }
+
 
     private void mockDownload(
             String fileName,
