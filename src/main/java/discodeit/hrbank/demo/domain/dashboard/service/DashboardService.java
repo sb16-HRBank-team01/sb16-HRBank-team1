@@ -131,7 +131,6 @@ public class DashboardService {
         );
     }
 
-    // 직원 수 변동 추이 조회
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<EmployeeTrendDto> getEmployeeTrend(
             LocalDate from,
@@ -150,14 +149,12 @@ public class DashboardService {
 
         validateTrendDateRange(resolvedFrom, resolvedTo, today);
 
-        // 기간별 집계 기준 날짜 계산
         List<LocalDate> targetDates = resolveTargetDates(
                 resolvedFrom,
                 resolvedTo,
                 statisticsUnit
         );
 
-        // 첫 번째 기간의 증감 계산을 위한 직전 기간 종료일
         LocalDate previousDate = getPeriodStart(
                 resolvedFrom,
                 statisticsUnit
@@ -167,15 +164,13 @@ public class DashboardService {
         requiredDates.add(previousDate);
         requiredDates.addAll(targetDates);
 
-        // 필요한 날짜별 직원 수 조회
         Map<LocalDate, Long> employeeCounts =
-                loadEmployeeCounts(requiredDates);
+                loadEmployeeCounts(requiredDates, today);
 
         List<EmployeeTrendDto> result = new ArrayList<>();
 
         long previousCount = employeeCounts.get(previousDate);
 
-        // 이전 시점 대비 증감 및 증감률 계산
         for (LocalDate date : targetDates) {
             long count = employeeCounts.get(date);
             long change = count - previousCount;
@@ -198,7 +193,6 @@ public class DashboardService {
         return result;
     }
 
-    // 집계 단위 변환 및 검증
     private StatisticsUnit resolveStatisticsUnit(String unit) {
         if (unit == null) {
             return StatisticsUnit.MONTH;
@@ -215,7 +209,6 @@ public class DashboardService {
         }
     }
 
-    // 집계 단위별 기본 조회 시작일 계산
     private LocalDate resolveDefaultFrom(
             LocalDate to,
             StatisticsUnit unit
@@ -231,7 +224,6 @@ public class DashboardService {
         };
     }
 
-    // 조회 기간 검증
     private void validateTrendDateRange(
             LocalDate from,
             LocalDate to,
@@ -250,7 +242,6 @@ public class DashboardService {
         }
     }
 
-    // 집계 기간 시작일 계산
     private LocalDate getPeriodStart(
             LocalDate date,
             StatisticsUnit unit
@@ -274,7 +265,6 @@ public class DashboardService {
         };
     }
 
-    // 다음 집계 기간 시작일 계산
     private LocalDate getNextPeriodStart(
             LocalDate periodStart,
             StatisticsUnit unit
@@ -288,7 +278,6 @@ public class DashboardService {
         };
     }
 
-    // 기간별 집계 기준 날짜 계산
     private List<LocalDate> resolveTargetDates(
             LocalDate from,
             LocalDate to,
@@ -304,7 +293,6 @@ public class DashboardService {
 
             LocalDate periodEnd = nextPeriodStart.minusDays(1);
 
-            // 종료일을 초과하지 않도록 처리
             LocalDate targetDate = periodEnd.isAfter(to)
                     ? to
                     : periodEnd;
@@ -317,16 +305,36 @@ public class DashboardService {
         return targetDates;
     }
 
-    // 날짜별 직원 수 조회 및 누락 통계 복원
     private Map<LocalDate, Long> loadEmployeeCounts(
-            List<LocalDate> requiredDates
+            List<LocalDate> requiredDates,
+            LocalDate today
     ) {
-        LocalDate startDate = requiredDates.get(0);
-        LocalDate endDate = requiredDates.get(requiredDates.size() - 1);
-
         Map<LocalDate, Long> employeeCounts = new HashMap<>();
 
-        // 저장된 통계 데이터 일괄 조회
+        if (requiredDates.contains(today)) {
+            long currentCount =
+                    employeeRepository.countEmployeesByStatusesAndHireDate(
+                            List.of(
+                                    EmployeeStatus.ACTIVE,
+                                    EmployeeStatus.ON_LEAVE
+                            ),
+                            today
+                    );
+
+            employeeCounts.put(today, currentCount);
+        }
+
+        List<LocalDate> pastDates = requiredDates.stream()
+                .filter(date -> date.isBefore(today))
+                .toList();
+
+        if (pastDates.isEmpty()) {
+            return employeeCounts;
+        }
+
+        LocalDate startDate = pastDates.get(0);
+        LocalDate endDate = pastDates.get(pastDates.size() - 1);
+
         List<DashboardStatistics> statistics =
                 dashboardStatisticsRepository
                         .findByStatisticsDateBetweenOrderByStatisticsDateAsc(
@@ -342,12 +350,10 @@ public class DashboardService {
             );
         }
 
-        // 집계에 필요한 날짜 중 통계가 누락된 날짜 확인
-        List<LocalDate> missingDates = requiredDates.stream()
+        List<LocalDate> missingDates = pastDates.stream()
                 .filter(date -> !employeeCounts.containsKey(date))
                 .toList();
 
-        // 누락된 날짜의 직원 상태만 복원 및 집계
         if (!missingDates.isEmpty()) {
             Map<LocalDate, EmployeeStatistics> restoredStatistics =
                     employeeHistoricalService.aggregateStatisticsAtDates(
@@ -365,7 +371,6 @@ public class DashboardService {
         return employeeCounts;
     }
 
-    // 이전 시점 대비 직원 수 증감률 계산
     private double calculateChangeRate(
             long change,
             long previousCount
