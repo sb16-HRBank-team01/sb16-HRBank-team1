@@ -6,6 +6,8 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,11 +20,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.NoSuchElementException;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-download-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -49,7 +52,7 @@ class FileDownloadIntegrationTest {
             return Files.createTempDirectory("file-download-test-");
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Failed to create test directory.", e
+                    "테스트 디렉토리 생성에 실패했습니다.", e
             );
         }
     }
@@ -97,7 +100,7 @@ class FileDownloadIntegrationTest {
         // Then
         assertThat(result.id()).isEqualTo(saved.id());
         assertThat(result.data()).containsExactly(data);
-        assertThat(result.size()).isEqualTo((long) data.length);
+        assertThat(result.size()).isEqualTo(data.length);
     }
 
     @Test
@@ -190,8 +193,17 @@ class FileDownloadIntegrationTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(fileId))
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("File not found: " + fileId);
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                            assertThat(exception.getDetails())
+                                    .isEqualTo("fileId: " + fileId);
+                        }
+                )
+                .hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -215,7 +227,17 @@ class FileDownloadIntegrationTest {
         // When & Then
         assertThatThrownBy(() ->
                 fileService.download(saved.id()))
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("Stored file not found.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> {
+                            assertThat(exception.getExceptionCode())
+                                    .isEqualTo(ExceptionCode.STORED_FILE_NOT_FOUND);
+
+                            assertThat(exception.getDetails())
+                                    .isNull();
+                        }
+                )
+                .hasMessage("저장된 파일을 찾을 수 없습니다.")
+                .hasCauseInstanceOf(NoSuchFileException.class);
     }
 }

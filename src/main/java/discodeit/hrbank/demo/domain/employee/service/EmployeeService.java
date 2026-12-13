@@ -1,5 +1,10 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
@@ -7,22 +12,20 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
-import discodeit.hrbank.demo.domain.file.dto.BinaryContentCreateRequsetDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.mapper.BinaryContentMapper;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.service.FileService;
 import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
+import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
+import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,25 +35,20 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final EmployeeMapper employeeMapper;
-    private final BinaryContentMapper binaryContentMapper;
+    private final FileService fileService;
+    private final BinaryContentRepository binaryContentRepository;
+    private final HistoryService historyService;
+    private final HistoryMapper historyMapper;
 
-
-    public EmployeeResponseDto create(EmployeeCreateRequestDto employeeCreateRequestDto, BinaryContentCreateRequsetDto binaryContentCreateRequestDto) {
+    public EmployeeResponseDto create(
+            EmployeeCreateRequestDto employeeCreateRequestDto,
+            FileSaveRequestDto profileImageRequest,
+            String ipAddress
+    ) {
         Department department = departmentRepository.findById(employeeCreateRequestDto.departmentId())
-                .orElseThrow(() -> new NoSuchElementException("Department not found"));
+                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.DEPARTMENT_NOT_FOUND));
 
-        if (employeeRepository.findByEmail(employeeCreateRequestDto.email()).isPresent()) {
-            throw new IllegalStateException("Employee's email already exists");
-        }
-
-//        BinaryContent binaryContent = new BinaryContent(
-//                binaryContentCreateRequestDto.fileName(),
-//                binaryContentCreateRequestDto.fileType(),
-//                binaryContentCreateRequestDto.size(),
-//                binaryContentCreateRequestDto.storagePath()
-//        );
-
-        BinaryContent binaryContent = null;
+        BinaryContent profileImage = saveProfileImage(profileImageRequest);
 
         Employee employee = new Employee(
                 employeeCreateRequestDto.name(),
@@ -58,11 +56,18 @@ public class EmployeeService {
                 department,
                 employeeCreateRequestDto.position(),
                 employeeCreateRequestDto.hireDate(),
-                binaryContent
+                profileImage
         );
 
-        employeeRepository.save(employee);
-        return employeeMapper.toDto(employee);
+        Employee savedEmployee = employeeRepository.saveAndFlush(employee);
+
+        //직원 등록 변경이력 기록
+        historyService.recordCreated(
+                savedEmployee,
+                employeeCreateRequestDto.memo(),
+                ipAddress
+        );
+        return employeeMapper.toDto(savedEmployee);
     }
 
     @Transactional(readOnly = true)
@@ -72,28 +77,44 @@ public class EmployeeService {
         return employeeMapper.toDto(employee);
     }
 
-    public EmployeeResponseDto update(Long id, EmployeeUpdateRequestDto employeeUpdateRequestDto, BinaryContentCreateRequsetDto binaryContentCreateRequestDto) {
-        Employee employee = employeeRepository.findById(id)
-                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.EMPLOYEE_NOT_FOUND));
-        String name = employeeUpdateRequestDto.name();
-        String email = employeeUpdateRequestDto.email();
-        Long departmentId = employeeUpdateRequestDto.departmentId();
-        String position = employeeUpdateRequestDto.position();
-        LocalDate hireDate = employeeUpdateRequestDto.hireDate();
-        EmployeeStatus status = employeeUpdateRequestDto.status();
+    public EmployeeResponseDto update(
+            Long employeeId,
+            EmployeeUpdateRequestDto request,
+            FileSaveRequestDto profileImageRequest,
+            String ipAddress
+    ) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new BusinessLogicException(ExceptionCode.DUPLICATE_EMPLOYEE_EMAIL));
 
-        if (employeeRepository.existsByEmailAndIdNot(email, employee.getId())) {
-            throw new BusinessLogicException(ExceptionCode.DUPLICATE_EMPLOYEE_EMAIL)
+        EmployeeSnapshot before = historyMapper.toSnapshot(employee);
+
+        if (request.email() != null && !request.email().equals(employee.getEmail())) {
+            if (employeeRepository.findByEmail(request.email()).isPresent()) {
+                throw new BusinessLogicException(ExceptionCode.DUPLICATE_EMPLOYEE_EMAIL);
+            }
         }
 
-        Department department = employee.getDepartment();
-        if (departmentId != null) {
-            department = departmentRepository.findById(departmentId).orElseThrow(() -> new NoSuchElementException("Department not found"));
+        Department department = null;
+
+        if (request.departmentId() != null) {
+            department = departmentRepository.findById(request.departmentId())
+                    .orElseThrow(() -> new BusinessLogicException(ExceptionCode.DEPARTMENT_NOT_FOUND));
         }
 
-        BinaryContent binaryContent = null;
+        employee.update(
+                request.name(),
+                request.email(),
+                department,
+                request.position(),
+                request.hireDate(),
+                request.status()
+        );
 
-        employee.update(name, email, department, position, hireDate, status, binaryContent);
+        replaceProfileImage(employee, profileImageRequest);
+
+        employeeRepository.flush();
+
+        historyService.recordUpdated(before, employee, request.memo(), ipAddress);
 
         return employeeMapper.toDto(employee);
     }
@@ -110,23 +131,13 @@ public class EmployeeService {
                 .map(employeeMapper::toDto)
                 .toList();
 
-        Employee lastEmployee = hasNext
-                ? pageContent.get(pageContent.size() - 1)
-                : null;
+        Employee lastEmployee = hasNext ? pageContent.get(pageContent.size() - 1) : null;
 
-        String nextCursor = lastEmployee == null
-                ? null
-                : createNextCursor(
-                lastEmployee,
-                request.sortField()
-        );
+        String nextCursor = lastEmployee == null ? null : createNextCursor(lastEmployee, request.sortField());
 
-        Long nextIdAfter = lastEmployee == null
-                ? null
-                : lastEmployee.getId();
+        Long nextIdAfter = lastEmployee == null ? null : lastEmployee.getId();
 
-        long totalElements =
-                employeeRepository.countBySearchCondition(request);
+        long totalElements = employeeRepository.countBySearchCondition(request);
 
         return new CursorPageResponseDto<>(
                 content,
@@ -138,10 +149,7 @@ public class EmployeeService {
         );
     }
 
-    private String createNextCursor(
-            Employee employee,
-            EmployeeSearchRequestDto.SortField sortField
-    ) {
+    private String createNextCursor(Employee employee, EmployeeSearchRequestDto.SortField sortField) {
         return switch (sortField) {
             case NAME -> employee.getName();
 
@@ -151,4 +159,53 @@ public class EmployeeService {
         };
     }
 
+    public void delete(Long employeeId, String memo, String ipAddress) {
+        Employee employee = employeeRepository.findById(employeeId).orElseThrow(() -> new BusinessLogicException(ExceptionCode.EMPLOYEE_NOT_FOUND));
+
+        BinaryContent profileImage = employee.getProfileImage();
+
+        Long profileImageId = profileImage == null ? null : profileImage.getId();
+
+        historyService.recordDeleted(employee, memo, ipAddress);
+
+        employeeRepository.delete(employee);
+        employeeRepository.flush();
+
+        if (profileImageId != null) {
+            fileService.delete(profileImageId);
+        }
+    }
+
+    private void replaceProfileImage(Employee employee, FileSaveRequestDto profileImageRequest) {
+        if (profileImageRequest == null) {
+            return;
+        }
+
+        BinaryContent oldProfileImage = employee.getProfileImage();
+
+        Long oldProfileImageId = oldProfileImage == null ? null : oldProfileImage.getId();
+
+        BinaryContent newProfileImage = saveProfileImage(profileImageRequest);
+
+        employee.updateProfileImage(newProfileImage);
+
+        employeeRepository.flush();
+
+        if (oldProfileImageId != null) {
+            fileService.delete(oldProfileImageId);
+        }
+    }
+
+    private BinaryContent saveProfileImage(FileSaveRequestDto profileImageRequest) {
+        if (profileImageRequest == null) {
+            return null;
+        }
+
+        FileSaveResponseDto savedFile = fileService.save(profileImageRequest);
+
+        return binaryContentRepository.findById(savedFile.id())
+                .orElseThrow(() -> new BusinessLogicException(
+                        ExceptionCode.FILE_NOT_FOUND, "fileId: " + savedFile.id(), null)
+                );
+    }
 }

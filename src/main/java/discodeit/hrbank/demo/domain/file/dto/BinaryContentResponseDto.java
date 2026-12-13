@@ -6,4 +6,5 @@ public record BinaryContentResponseDto(
         String fileType,
         Long size,
         String storagePath
-) {}
+) {
+}

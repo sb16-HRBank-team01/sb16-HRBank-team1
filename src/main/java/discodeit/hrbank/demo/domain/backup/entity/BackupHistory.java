@@ -1,10 +1,21 @@
 package discodeit.hrbank.demo.domain.backup.entity;
 
-import jakarta.persistence.*;
+import java.time.Instant;
+
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-
-import java.time.Instant;
 
 @Table(name = "backup_histories")
 @Entity
@@ -28,9 +39,9 @@ public class BackupHistory {
     @Enumerated(EnumType.STRING)
     private BackupHistoryStatus status;
 
-    // File의 외래키 설정 예정
-    @Column
-    private Long fileId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "file_id")
+    private BinaryContent file;
 
     public BackupHistory(String worker, Instant startedAt, Instant endedAt, BackupHistoryStatus status) {
         this.worker = worker;
@@ -39,10 +50,10 @@ public class BackupHistory {
         this.status = status;
     }
 
-    public BackupHistory update(BackupHistoryStatus status, Instant endedAt, Long fileId) {
+    public BackupHistory update(BackupHistoryStatus status, Instant endedAt, BinaryContent file) {
         this.status = status;
         this.endedAt = endedAt;
-        this.fileId = fileId;
+        this.file = file;
         return this;
     }
 }

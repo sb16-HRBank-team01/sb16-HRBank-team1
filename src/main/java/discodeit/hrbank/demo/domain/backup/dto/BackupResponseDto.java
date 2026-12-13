@@ -1,8 +1,8 @@
 package discodeit.hrbank.demo.domain.backup.dto;
 
-import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
-
 import java.time.Instant;
+
+import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 
 public record BackupResponseDto(
         Long id,

@@ -25,7 +25,7 @@ CREATE TABLE files
 
     CONSTRAINT pk_files PRIMARY KEY (id),
     CONSTRAINT chk_files_size CHECK (size >= 0)
-    );
+);
 
 
 -- 3. 직원 (employees)
@@ -128,7 +128,7 @@ CREATE TABLE dashboard_statistics
     total_employees    BIGINT                                  NOT NULL,
     active_employees   BIGINT                                  NOT NULL,
     resigned_employees BIGINT                                  NOT NULL,
-    total_departments  BIGINT                                  NOT NULL,
+    total_departments  BIGINT                                  NULL,
     statistics_date    DATE                                    NOT NULL,
     created_at         TIMESTAMP WITH TIME ZONE                NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         TIMESTAMP WITH TIME ZONE                NOT NULL DEFAULT CURRENT_TIMESTAMP,

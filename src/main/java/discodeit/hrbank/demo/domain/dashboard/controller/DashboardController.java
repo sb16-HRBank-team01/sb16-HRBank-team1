@@ -1,12 +1,5 @@
 package discodeit.hrbank.demo.domain.dashboard.controller;
 
-import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
-import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
-import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
-import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
-
-import lombok.RequiredArgsConstructor;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,6 +9,13 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.util.List;
 
+import discodeit.hrbank.demo.domain.dashboard.controller.api.DashboardApi;
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeDistributionResponseDto;
+import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeTrendDto;
+import discodeit.hrbank.demo.domain.dashboard.service.DashboardService;
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/employees")
@@ -23,7 +23,6 @@ public class DashboardController implements DashboardApi {
 
     private final DashboardService dashboardService;
 
-    // 직원 수 조회
     @Override
     @GetMapping("/count")
     public Long countEmployees(
@@ -41,7 +40,6 @@ public class DashboardController implements DashboardApi {
         return dashboardService.countEmployees(status, fromDate, toDate);
     }
 
-    // 부서별 및 직무별 직원 분포 조회
     @Override
     @GetMapping("/stats/distribution")
     public List<EmployeeDistributionResponseDto> getEmployeeDistribution(
@@ -52,5 +50,22 @@ public class DashboardController implements DashboardApi {
             EmployeeStatus status
     ) {
         return dashboardService.getEmployeeDistribution(groupBy, status);
+    }
+
+    @Override
+    @GetMapping("/stats/trend")
+    public List<EmployeeTrendDto> getEmployeeTrend(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate from,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate to,
+
+            @RequestParam(defaultValue = "month")
+            String unit
+    ) {
+        return dashboardService.getEmployeeTrend(from, to, unit);
     }
 }

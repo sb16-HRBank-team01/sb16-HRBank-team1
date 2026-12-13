@@ -1,6 +1,7 @@
 package discodeit.hrbank.demo.domain.file.storage;
 
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,10 +10,13 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class LocalFileStorageTest {
 
@@ -116,7 +120,12 @@ class LocalFileStorageTest {
 
         // When & Then
         assertThatThrownBy(() -> fileStorage.save(data))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(
+                                exception.getExceptionCode()
+                        ).isEqualTo(ExceptionCode.FILE_DATA_REQUIRED)
+                )
                 .hasMessage("파일 데이터는 필수입니다.");
     }
 
@@ -129,13 +138,16 @@ class LocalFileStorageTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileStorage.delete(invalidPath)
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("유효하지 않은 파일 저장 경로입니다.");
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(
+                        exception.getExceptionCode()
+                ).isEqualTo(ExceptionCode.INVALID_FILE_STORAGE_PATH)
+        ).hasMessage("유효하지 않은 파일 저장 경로입니다.");
     }
 
     @Test
-    @DisplayName("파일 저장에 실패하면 전용 예외가 발생한다")
+    @DisplayName("파일 저장에 실패하면 공통 커스텀 예외가 발생한다")
     void saveFailure() throws IOException {
         // Given
         Path invalidDirectory = tempDir.resolve("invalid");
@@ -153,8 +165,14 @@ class LocalFileStorageTest {
 
         // When & Then
         assertThatThrownBy(() -> storage.save(data))
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("파일 저장에 실패했습니다.");
+                .isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(
+                                exception.getExceptionCode()
+                        ).isEqualTo(ExceptionCode.FILE_SAVE_FAILED)
+                )
+                .hasMessage("파일 저장에 실패했습니다.")
+                .hasCauseInstanceOf(IOException.class);
     }
 
     @Test
@@ -287,9 +305,13 @@ class LocalFileStorageTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileStorage.moveToTrash(storagePath)
-        )
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("Failed to move file to trash.");
+        ).isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(
+                                exception.getExceptionCode()
+                        ).isEqualTo(ExceptionCode.FILE_TRASH_MOVE_FAILED)
+                ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
+                .hasCauseInstanceOf(IOException.class);
 
         assertThat(tempDir.resolve(storagePath))
                 .isRegularFile();
@@ -308,9 +330,13 @@ class LocalFileStorageTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileStorage.restoreFromTrash(storagePath)
-        )
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("File to restore was not found.");
+        ).isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(
+                                exception.getExceptionCode()
+                        ).isEqualTo(ExceptionCode.FILE_RESTORE_NOT_FOUND)
+                ).hasMessage("복원할 파일을 찾을 수 없습니다.")
+                .hasCauseInstanceOf(NoSuchFileException.class);
     }
 
     @Test
@@ -328,9 +354,13 @@ class LocalFileStorageTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileStorage.deleteFromTrash(storagePath)
-        )
-                .isInstanceOf(FileStorageException.class)
-                .hasMessage("Failed to delete file from trash.");
+        ).isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(
+                                exception.getExceptionCode()
+                        ).isEqualTo(ExceptionCode.FILE_TRASH_DELETE_FAILED)
+                ).hasMessage("임시 삭제 파일 제거에 실패했습니다.")
+                .hasCauseInstanceOf(IOException.class);
 
         assertThat(trashFile.resolve("child.txt")).exists();
     }
@@ -374,14 +404,29 @@ class LocalFileStorageTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileStorage.moveToTrash(invalidPath)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(
+                        exception.getExceptionCode()
+                ).isEqualTo(ExceptionCode.INVALID_FILE_STORAGE_PATH)
+        ).hasMessage("유효하지 않은 파일 저장 경로입니다.");
 
         assertThatThrownBy(
                 () -> fileStorage.restoreFromTrash(invalidPath)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(
+                        exception.getExceptionCode()
+                ).isEqualTo(ExceptionCode.INVALID_FILE_STORAGE_PATH)
+        ).hasMessage("유효하지 않은 파일 저장 경로입니다.");
 
         assertThatThrownBy(
                 () -> fileStorage.deleteFromTrash(invalidPath)
-        ).isInstanceOf(IllegalArgumentException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(
+                        exception.getExceptionCode()
+                ).isEqualTo(ExceptionCode.INVALID_FILE_STORAGE_PATH)
+        ).hasMessage("유효하지 않은 파일 저장 경로입니다.");
     }
 }

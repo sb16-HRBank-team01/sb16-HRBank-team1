@@ -6,15 +6,15 @@ import jakarta.validation.constraints.Size;
 
 public record FileSaveRequestDto(
 
-        @NotBlank(message = "File name is required.")
-        @Size(max = 255, message = "File name must not exceed 255 characters.")
+        @NotBlank(message = "파일명은 필수입니다.")
+        @Size(max = 255, message = "파일명은 255자 이하여야 합니다.")
         String fileName,
 
-        @NotBlank(message = "File type is required.")
-        @Size(max = 100, message = "File type must not exceed 100 characters.")
+        @NotBlank(message = "파일 유형은 필수입니다.")
+        @Size(max = 100, message = "파일 유형은 100자 이하여야 합니다.")
         String fileType,
 
-        @NotNull(message = "File data is required.")
+        @NotNull(message = "파일 데이터는 필수입니다.")
         byte[] data
 
 ) {

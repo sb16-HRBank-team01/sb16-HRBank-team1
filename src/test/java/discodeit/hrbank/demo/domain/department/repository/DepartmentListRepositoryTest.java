@@ -1,7 +1,5 @@
 package discodeit.hrbank.demo.domain.department.repository;
 
-import discodeit.hrbank.demo.domain.department.entity.Department;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import jakarta.persistence.EntityManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -248,29 +249,29 @@ class DepartmentListRepositoryTest {
     @Test
     void countEmployeesByDepartmentIds() {
         entityManager.createNativeQuery("""
-                INSERT INTO employees (
-                    employee_number,
-                    name,
-                    email,
-                    department_id,
-                    position,
-                    hire_date,
-                    status,
-                    created_at,
-                    updated_at
-                )
-                VALUES (
-                    :employeeNumber,
-                    :name,
-                    :email,
-                    :departmentId,
-                    '사원',
-                    CURRENT_DATE,
-                    'ACTIVE',
-                    CURRENT_TIMESTAMP,
-                    CURRENT_TIMESTAMP
-                )
-                """)
+                        INSERT INTO employees (
+                            employee_number,
+                            name,
+                            email,
+                            department_id,
+                            position,
+                            hire_date,
+                            status,
+                            created_at,
+                            updated_at
+                        )
+                        VALUES (
+                            :employeeNumber,
+                            :name,
+                            :email,
+                            :departmentId,
+                            '사원',
+                            CURRENT_DATE,
+                            'ACTIVE',
+                            CURRENT_TIMESTAMP,
+                            CURRENT_TIMESTAMP
+                        )
+                        """)
                 .setParameter("employeeNumber", "TEST-001")
                 .setParameter("name", "테스트 직원")
                 .setParameter("email", "test@example.com")

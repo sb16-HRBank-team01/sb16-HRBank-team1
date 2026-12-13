@@ -11,7 +11,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.NoSuchElementException;
+
+import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
+import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
+import discodeit.hrbank.demo.domain.department.entity.Department;
+import discodeit.hrbank.demo.domain.department.mapper.DepartmentMapper;
+import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import lombok.RequiredArgsConstructor;
 
 import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
@@ -33,28 +43,15 @@ public class DepartmentService {
     private final DepartmentMapper departmentMapper;
 
     @Transactional
-    public DepartmentResponseDto create(
-            DepartmentCreateRequestDto request
-    ) {
-        if (request.name() == null || request.name().isBlank()) {
-            throw new IllegalArgumentException("부서명은 필수입니다.");
-        }
-
-        if (request.name().length() > 100) {
-            throw new IllegalArgumentException("부서명은 100자 이하여야 합니다.");
-        }
-
-        if (request.description() != null
-                && request.description().length() > 255) {
-            throw new IllegalArgumentException("부서 설명은 255자 이하여야 합니다.");
-        }
-
-        if (request.establishedDate() == null) {
-            throw new IllegalArgumentException("설립일은 필수입니다.");
-        }
+    public DepartmentResponseDto create(DepartmentCreateRequestDto request) {
+        validateName(request.name());
+        validateDescription(request.description());
+        validateEstablishedDate(request.establishedDate());
 
         if (departmentRepository.existsByName(request.name())) {
-            throw new IllegalArgumentException("이미 존재하는 부서명입니다.");
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_DUPLICATED
+            );
         }
 
         Department department = new Department(
@@ -63,79 +60,52 @@ public class DepartmentService {
                 request.establishedDate()
         );
 
-        Department savedDepartment =
-                departmentRepository.save(department);
-
-        return departmentMapper.toDto(savedDepartment, 0L);
+        return departmentMapper.toDto(
+                departmentRepository.save(department), 0L
+        );
     }
 
     @Transactional
     public DepartmentResponseDto update(
-            Long id,
-            DepartmentUpdateRequestDto request
+            Long id, DepartmentUpdateRequestDto request
     ) {
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 부서입니다.")
-                );
+        Department department = findDepartment(id);
 
         if (request.nameProvided()) {
-            String name = request.name();
+            validateName(request.name());
 
-            if (name == null || name.isBlank()) {
-                throw new IllegalArgumentException("부서명은 필수입니다.");
+            if (departmentRepository.existsByNameAndIdNot(request.name(), id)) {
+                throw new BusinessLogicException(
+                        ExceptionCode.DEPARTMENT_NAME_DUPLICATED
+                );
             }
 
-            if (name.length() > 100) {
-                throw new IllegalArgumentException("부서명은 100자 이하여야 합니다.");
-            }
-
-            if (departmentRepository.existsByNameAndIdNot(name, id)) {
-                throw new IllegalArgumentException("이미 존재하는 부서명입니다.");
-            }
-
-            department.updateName(name);
+            department.updateName(request.name());
         }
 
         if (request.descriptionProvided()) {
-            String description = request.description();
-
-            if (description != null && description.length() > 255) {
-                throw new IllegalArgumentException("부서 설명은 255자 이하여야 합니다.");
-            }
-
-            department.updateDescription(description);
+            validateDescription(request.description());
+            department.updateDescription(request.description());
         }
 
         if (request.establishedDateProvided()) {
-            if (request.establishedDate() == null) {
-                throw new IllegalArgumentException("설립일은 필수입니다.");
-            }
-
-            department.updateEstablishedDate(
-                    request.establishedDate()
-            );
+            validateEstablishedDate(request.establishedDate());
+            department.updateEstablishedDate(request.establishedDate());
         }
 
-        long employeeCount =
-                departmentRepository.countEmployeesByDepartmentId(id);
-
-        return departmentMapper.toDto(department, employeeCount);
+        return departmentMapper.toDto(
+                department,
+                departmentRepository.countEmployeesByDepartmentId(id)
+        );
     }
 
     @Transactional
     public void delete(Long id) {
-        Department department = departmentRepository.findById(id)
-                .orElseThrow(() ->
-                        new NoSuchElementException("존재하지 않는 부서입니다.")
-                );
+        Department department = findDepartment(id);
 
-        long employeeCount =
-                departmentRepository.countEmployeesByDepartmentId(id);
-
-        if (employeeCount > 0) {
-            throw new IllegalArgumentException(
-                    "소속 직원이 존재하는 부서는 삭제할 수 없습니다."
+        if (departmentRepository.countEmployeesByDepartmentId(id) > 0) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_HAS_EMPLOYEES
             );
         }
 
@@ -151,84 +121,100 @@ public class DepartmentService {
             Long idAfter,
             Integer size
     ) {
-        int pageSize = resolvePageSize(size);
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : size;
 
         String keyword = normalizeKeyword(nameOrDescription);
-        String resolvedSortField = resolveSortField(sortField);
-        String resolvedSortDirection = resolveSortDirection(sortDirection);
+        String resolvedSortField = sortField == null
+                ? "establishedDate" : sortField;
+        String resolvedSortDirection = sortDirection == null
+                ? "ASC" : sortDirection.toUpperCase(Locale.ROOT);
 
         validateListCondition(
-                resolvedSortField,
-                resolvedSortDirection,
-                cursor,
-                idAfter,
-                pageSize
+                resolvedSortField, resolvedSortDirection,
+                cursor, idAfter, pageSize
         );
 
         List<Department> departments = findDepartments(
-                keyword,
-                resolvedSortField,
-                resolvedSortDirection,
-                cursor,
-                idAfter,
-                pageSize
+                keyword, resolvedSortField, resolvedSortDirection,
+                cursor, idAfter, pageSize
         );
 
-        boolean hasNext = hasNextPage(departments, pageSize);
+        boolean hasNext = departments.size() > pageSize;
 
-        List<Department> pageContent =
-                extractPageContent(departments, pageSize);
-
-        List<DepartmentResponseDto> content =
-                mapToResponseDtos(pageContent);
-
-        String nextCursor = createNextCursor(
-                pageContent,
-                resolvedSortField,
-                hasNext
+        List<Department> pageContent = List.copyOf(
+                departments.subList(0, Math.min(departments.size(), pageSize))
         );
 
-        Long nextIdAfter = createNextIdAfter(
-                pageContent,
-                hasNext
-        );
+        List<DepartmentResponseDto> content = mapToResponseDtos(pageContent);
 
-        long totalElements =
-                departmentRepository.countByKeyword(keyword);
+        Department lastDepartment = hasNext && !pageContent.isEmpty()
+                ? pageContent.get(pageContent.size() - 1)
+                : null;
+
+        String nextCursor = lastDepartment == null
+                ? null
+                : createNextCursor(lastDepartment, resolvedSortField);
+
+        Long nextIdAfter = lastDepartment == null
+                ? null : lastDepartment.getId();
 
         return new CursorPageResponseDto<>(
                 content,
                 nextCursor,
                 nextIdAfter,
                 pageSize,
-                totalElements,
+                departmentRepository.countByKeyword(keyword),
                 hasNext
         );
     }
 
-    private int resolvePageSize(Integer size) {
-        return size == null ? DEFAULT_PAGE_SIZE : size;
+    public DepartmentResponseDto findById(Long id) {
+        Department department = findDepartment(id);
+        return mapToResponseDtos(List.of(department)).get(0);
     }
 
-    private String normalizeKeyword(String nameOrDescription) {
-        if (nameOrDescription == null
-                || nameOrDescription.isBlank()) {
-            return null;
+    private Department findDepartment(Long id) {
+        return departmentRepository.findById(id)
+                .orElseThrow(() ->
+                        new BusinessLogicException(
+                                ExceptionCode.DEPARTMENT_NOT_FOUND
+                        )
+                );
+    }
+
+    private void validateName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_REQUIRED
+            );
         }
 
-        return nameOrDescription.strip();
+        if (name.length() > 100) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_NAME_TOO_LONG
+            );
+        }
     }
 
-    private String resolveSortField(String sortField) {
-        return sortField == null
-                ? "establishedDate"
-                : sortField;
+    private void validateDescription(String description) {
+        if (description != null && description.length() > 255) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_DESCRIPTION_TOO_LONG
+            );
+        }
     }
 
-    private String resolveSortDirection(String sortDirection) {
-        return sortDirection == null
-                ? "ASC"
-                : sortDirection.toUpperCase(Locale.ROOT);
+    private void validateEstablishedDate(LocalDate establishedDate) {
+        if (establishedDate == null) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_ESTABLISHED_DATE_REQUIRED
+            );
+        }
+    }
+
+    private String normalizeKeyword(String keyword) {
+        return keyword == null || keyword.isBlank()
+                ? null : keyword.strip();
     }
 
     private void validateListCondition(
@@ -238,51 +224,48 @@ public class DepartmentService {
             Long idAfter,
             int size
     ) {
-        if (!"name".equals(sortField)
-                && !"establishedDate".equals(sortField)) {
-            throw new IllegalArgumentException(
-                    "지원하지 않는 정렬 필드입니다."
+        if (!"name".equals(sortField) && !"establishedDate".equals(sortField)) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_SORT_FIELD
             );
         }
 
-        if (!"ASC".equals(sortDirection)
-                && !"DESC".equals(sortDirection)) {
-            throw new IllegalArgumentException(
-                    "지원하지 않는 정렬 방향입니다."
+        if (!"ASC".equals(sortDirection) && !"DESC".equals(sortDirection)) {
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_SORT_DIRECTION
             );
         }
 
         if (size < 1 || size > MAX_PAGE_SIZE) {
-            throw new IllegalArgumentException(
-                    "페이지 크기는 1 이상 100 이하여야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_PAGE_SIZE
             );
         }
 
         if ((cursor == null) != (idAfter == null)) {
-            throw new IllegalArgumentException(
-                    "cursor와 idAfter는 함께 전달해야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_CURSOR_PAIR
             );
         }
 
         if (cursor != null && cursor.isBlank()) {
-            throw new IllegalArgumentException(
-                    "cursor는 비어 있을 수 없습니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_EMPTY_CURSOR
             );
         }
 
         if (idAfter != null && idAfter <= 0) {
-            throw new IllegalArgumentException(
-                    "idAfter는 양수여야 합니다."
+            throw new BusinessLogicException(
+                    ExceptionCode.DEPARTMENT_INVALID_ID_AFTER
             );
         }
 
-        if ("establishedDate".equals(sortField)
-                && cursor != null) {
+        if ("establishedDate".equals(sortField) && cursor != null) {
             try {
                 LocalDate.parse(cursor);
             } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException(
-                        "설립일 cursor는 yyyy-MM-dd 형식이어야 합니다."
+                throw new BusinessLogicException(
+                        ExceptionCode.DEPARTMENT_INVALID_DATE_CURSOR, e
                 );
             }
         }
@@ -297,69 +280,27 @@ public class DepartmentService {
             int size
     ) {
         Pageable pageable = PageRequest.of(0, size + 1);
-
         boolean ascending = "ASC".equals(sortDirection);
 
         if ("name".equals(sortField)) {
-            if (ascending) {
-                return departmentRepository.findByNameAsc(
-                        keyword,
-                        cursor,
-                        idAfter,
-                        pageable
-                );
-            }
-
-            return departmentRepository.findByNameDesc(
-                    keyword,
-                    cursor,
-                    idAfter,
-                    pageable
-            );
+            return ascending
+                    ? departmentRepository.findByNameAsc(
+                    keyword, cursor, idAfter, pageable)
+                    : departmentRepository.findByNameDesc(
+                    keyword, cursor, idAfter, pageable);
         }
 
         LocalDate dateCursor = cursor == null
-                ? null
-                : LocalDate.parse(cursor);
+                ? null : LocalDate.parse(cursor);
 
-        if (ascending) {
-            return departmentRepository.findByEstablishedDateAsc(
-                    keyword,
-                    dateCursor,
-                    idAfter,
-                    pageable
-            );
-        }
-
-        return departmentRepository.findByEstablishedDateDesc(
-                keyword,
-                dateCursor,
-                idAfter,
-                pageable
-        );
+        return ascending
+                ? departmentRepository.findByEstablishedDateAsc(
+                keyword, dateCursor, idAfter, pageable)
+                : departmentRepository.findByEstablishedDateDesc(
+                keyword, dateCursor, idAfter, pageable);
     }
 
-    private boolean hasNextPage(
-            List<Department> departments,
-            int size
-    ) {
-        return departments.size() > size;
-    }
-
-    private List<Department> extractPageContent(
-            List<Department> departments,
-            int size
-    ) {
-        if (hasNextPage(departments, size)) {
-            return List.copyOf(departments.subList(0, size));
-        }
-
-        return List.copyOf(departments);
-    }
-
-    private Map<Long, Long> getEmployeeCountMap(
-            List<Department> departments
-    ) {
+    private Map<Long, Long> getEmployeeCountMap(List<Department> departments) {
         if (departments.isEmpty()) {
             return Map.of();
         }
@@ -368,18 +309,14 @@ public class DepartmentService {
                 .map(Department::getId)
                 .toList();
 
-        List<Object[]> results =
-                departmentRepository.countEmployeesByDepartmentIds(
-                        departmentIds
-                );
-
         Map<Long, Long> employeeCountMap = new HashMap<>();
 
-        for (Object[] result : results) {
-            Long departmentId = ((Number) result[0]).longValue();
-            Long employeeCount = ((Number) result[1]).longValue();
-
-            employeeCountMap.put(departmentId, employeeCount);
+        for (Object[] result :
+                departmentRepository.countEmployeesByDepartmentIds(departmentIds)) {
+            employeeCountMap.put(
+                    ((Number) result[0]).longValue(),
+                    ((Number) result[1]).longValue()
+            );
         }
 
         return employeeCountMap;
@@ -388,50 +325,19 @@ public class DepartmentService {
     private List<DepartmentResponseDto> mapToResponseDtos(
             List<Department> departments
     ) {
-        Map<Long, Long> employeeCountMap =
-                getEmployeeCountMap(departments);
+        Map<Long, Long> employeeCountMap = getEmployeeCountMap(departments);
 
         return departments.stream()
                 .map(department -> departmentMapper.toDto(
                         department,
-                        employeeCountMap.getOrDefault(
-                                department.getId(),
-                                0L
-                        )
+                        employeeCountMap.getOrDefault(department.getId(), 0L)
                 ))
                 .toList();
     }
 
-    private String createNextCursor(
-            List<Department> departments,
-            String sortField,
-            boolean hasNext
-    ) {
-        if (!hasNext || departments.isEmpty()) {
-            return null;
-        }
-
-        Department lastDepartment =
-                departments.get(departments.size() - 1);
-
-        if ("name".equals(sortField)) {
-            return lastDepartment.getName();
-        }
-
-        return lastDepartment.getEstablishedDate().toString();
-    }
-
-    private Long createNextIdAfter(
-            List<Department> departments,
-            boolean hasNext
-    ) {
-        if (!hasNext || departments.isEmpty()) {
-            return null;
-        }
-
-        Department lastDepartment =
-                departments.get(departments.size() - 1);
-
-        return lastDepartment.getId();
+    private String createNextCursor(Department department, String sortField) {
+        return "name".equals(sortField)
+                ? department.getName()
+                : department.getEstablishedDate().toString();
     }
 }

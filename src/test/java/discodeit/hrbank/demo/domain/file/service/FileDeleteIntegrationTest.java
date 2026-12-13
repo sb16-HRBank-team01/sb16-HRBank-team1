@@ -2,8 +2,9 @@ package discodeit.hrbank.demo.domain.file.service;
 
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,10 +20,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.NoSuchElementException;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:file-delete-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE",
@@ -55,6 +56,33 @@ class FileDeleteIntegrationTest {
                 "hrbank.file.storage-path",
                 STORAGE_DIRECTORY::toString
         );
+    }
+
+    private static Path createTempDirectory() {
+        try {
+            return Files.createTempDirectory(
+                    "file-delete-test-"
+            );
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "테스트 디렉토리 생성에 실패했습니다.",
+                    e
+            );
+        }
+    }
+
+    @AfterAll
+    static void cleanUp() throws IOException {
+        try (Stream<Path> paths =
+                     Files.walk(STORAGE_DIRECTORY)) {
+
+            for (Path path : paths
+                    .sorted(Comparator.reverseOrder())
+                    .toList()) {
+
+                Files.deleteIfExists(path);
+            }
+        }
     }
 
     @Test
@@ -96,9 +124,16 @@ class FileDeleteIntegrationTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        )
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("File not found: " + fileId);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                    assertThat(exception.getDetails())
+                            .isEqualTo("fileId: " + fileId);
+                }
+        ).hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -117,7 +152,16 @@ class FileDeleteIntegrationTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        ).isInstanceOf(NoSuchElementException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                    assertThat(exception.getDetails())
+                            .isEqualTo("fileId: " + fileId);
+                }
+        ).hasMessage("파일을 찾을 수 없습니다.");
     }
 
     @Test
@@ -221,7 +265,19 @@ class FileDeleteIntegrationTest {
             // When & Then
             assertThatThrownBy(
                     () -> fileService.delete(fileId)
-            ).isInstanceOf(FileStorageException.class);
+            ).isInstanceOfSatisfying(
+                            BusinessLogicException.class,
+                            exception -> {
+                                assertThat(exception.getExceptionCode())
+                                        .isEqualTo(
+                                                ExceptionCode.FILE_TRASH_MOVE_FAILED
+                                        );
+
+                                assertThat(exception.getDetails())
+                                        .isNull();
+                            }
+                    ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
+                    .hasCauseInstanceOf(IOException.class);
 
             assertThat(
                     binaryContentRepository.existsById(fileId)
@@ -315,32 +371,5 @@ class FileDeleteIntegrationTest {
         return STORAGE_DIRECTORY
                 .resolve(".trash")
                 .resolve(storagePath);
-    }
-
-    private static Path createTempDirectory() {
-        try {
-            return Files.createTempDirectory(
-                    "file-delete-test-"
-            );
-        } catch (IOException e) {
-            throw new IllegalStateException(
-                    "Failed to create test directory.",
-                    e
-            );
-        }
-    }
-
-    @AfterAll
-    static void cleanUp() throws IOException {
-        try (Stream<Path> paths =
-                     Files.walk(STORAGE_DIRECTORY)) {
-
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
-
-                Files.deleteIfExists(path);
-            }
-        }
     }
 }

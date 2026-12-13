@@ -6,6 +6,8 @@ import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
 import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
 import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
@@ -57,20 +58,22 @@ public class FileService {
                 savedContent.getCreatedAt()
         );
     }
-  
+
     @Transactional(readOnly = true)
     public FileDownloadResponseDto download(Long fileId) {
 
         if (fileId == null || fileId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid file ID."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_ID
             );
         }
 
         BinaryContent binaryContent =
                 binaryContentRepository.findById(fileId)
-                        .orElseThrow(() -> new NoSuchElementException(
-                                "File not found: " + fileId
+                        .orElseThrow(() -> new BusinessLogicException(
+                                ExceptionCode.FILE_NOT_FOUND,
+                                "fileId: " + fileId,
+                                null
                         ));
 
         byte[] data = fileStorage.read(
@@ -90,8 +93,8 @@ public class FileService {
     public void delete(Long fileId) {
 
         if (fileId == null || fileId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid file ID."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_ID
             );
         }
 
@@ -100,8 +103,10 @@ public class FileService {
         BinaryContent binaryContent =
                 binaryContentRepository.findById(fileId)
                         .orElseThrow(() ->
-                                new NoSuchElementException(
-                                        "File not found: " + fileId
+                                new BusinessLogicException(
+                                        ExceptionCode.FILE_NOT_FOUND,
+                                        "fileId: " + fileId,
+                                        null
                                 )
                         );
 
@@ -156,14 +161,14 @@ public class FileService {
 
                             } else {
                                 log.error(
-                                        "Unknown transaction status. Check trash file: {}",
+                                        "트랜잭션 상태를 확인할 수 없습니다. 임시 삭제 파일을 확인하세요: {}",
                                         storagePath
                                 );
                             }
 
                         } catch (RuntimeException e) {
                             log.error(
-                                    "Failed to complete file deletion. Status: {}, path: {}",
+                                    "파일 삭제 완료 처리에 실패했습니다. 상태: {}, 경로: {}",
                                     status,
                                     storagePath,
                                     e
@@ -173,14 +178,14 @@ public class FileService {
                 }
         );
     }
-  
+
     private void validateTransaction() {
         if (!TransactionSynchronizationManager.isActualTransactionActive()
                 || !TransactionSynchronizationManager.isSynchronizationActive()
                 || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
 
-            throw new IllegalStateException(
-                    "File operation requires a writable transaction."
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_TRANSACTION_REQUIRED
             );
         }
     }
@@ -196,7 +201,7 @@ public class FileService {
                                 cleanupFile(storagePath);
                             } else if (status == STATUS_UNKNOWN) {
                                 log.error(
-                                        "Unknown transaction status. Check stored file: {}",
+                                        "트랜잭션 상태를 확인할 수 없습니다. 저장 파일을 확인하세요: {}",
                                         storagePath
                                 );
                             }
@@ -214,7 +219,7 @@ public class FileService {
             fileStorage.delete(storagePath);
         } catch (RuntimeException e) {
             log.error(
-                    "Failed to clean up file: {}",
+                    "파일 정리에 실패했습니다: {}",
                     storagePath,
                     e
             );
@@ -223,8 +228,8 @@ public class FileService {
 
     private void validateRequest(FileSaveRequestDto request) {
         if (request == null) {
-            throw new IllegalArgumentException(
-                    "File save request is required."
+            throw new BusinessLogicException(
+                    ExceptionCode.FILE_REQUEST_REQUIRED
             );
         }
 
@@ -237,7 +242,11 @@ public class FileService {
                     .sorted()
                     .collect(Collectors.joining(", "));
 
-            throw new IllegalArgumentException(message);
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_REQUEST,
+                    message,
+                    null
+            );
         }
 
         String fileName = request.fileName();
@@ -250,14 +259,14 @@ public class FileService {
                 fileName.equals("..") ||
                 fileName.chars().anyMatch(Character::isISOControl)) {
 
-            throw new IllegalArgumentException(
-                    "Invalid file name."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_NAME
             );
         }
 
         if (fileType.chars().anyMatch(Character::isISOControl)) {
-            throw new IllegalArgumentException(
-                    "Invalid file type."
+            throw new BusinessLogicException(
+                    ExceptionCode.INVALID_FILE_TYPE
             );
         }
     }
