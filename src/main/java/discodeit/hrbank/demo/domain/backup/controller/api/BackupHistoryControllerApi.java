@@ -1,4 +1,4 @@
-package discodeit.hrbank.demo.domain.backup.controller;
+package discodeit.hrbank.demo.domain.backup.controller.api;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 
 @Tag(name = "백업 데이터", description = "백업 데이터 관리")
-public interface BackupHistoryControllerDocs {
+public interface BackupHistoryControllerApi {
     @Operation(summary = "백업 데이터 생성")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "백업 데이터 생성 성공"),
