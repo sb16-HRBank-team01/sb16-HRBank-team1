@@ -67,7 +67,7 @@ class FileDeleteForeignKeyTest {
             );
         } catch (IOException e) {
             throw new IllegalStateException(
-                    "Failed to create test directory.",
+                    "테스트 디렉토리 생성에 실패했습니다.",
                     e
             );
         }

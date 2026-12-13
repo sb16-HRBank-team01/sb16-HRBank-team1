@@ -1,10 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.NoSuchElementException;
-
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
@@ -21,7 +16,13 @@ import discodeit.hrbank.demo.domain.file.service.FileService;
 import discodeit.hrbank.demo.domain.history.mapper.HistoryMapper;
 import discodeit.hrbank.demo.domain.history.service.EmployeeSnapshot;
 import discodeit.hrbank.demo.domain.history.service.HistoryService;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -229,9 +230,10 @@ public class EmployeeService {
         return binaryContentRepository
                 .findById(savedFile.id())
                 .orElseThrow(() ->
-                        new NoSuchElementException(
-                                "Profile image not found: "
-                                        + savedFile.id()
+                        new BusinessLogicException(
+                                ExceptionCode.FILE_NOT_FOUND,
+                                "fileId: " + savedFile.id(),
+                                null
                         )
                 );
     }

@@ -1,5 +1,9 @@
 package discodeit.hrbank.demo.domain.department.controller;
 
+import discodeit.hrbank.demo.domain.department.service.DepartmentService;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import discodeit.hrbank.demo.global.exception.GlobalExceptionHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -8,11 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
-import java.util.NoSuchElementException;
-
-import discodeit.hrbank.demo.domain.department.exception.DepartmentExceptionHandler;
-import discodeit.hrbank.demo.domain.department.service.DepartmentService;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -37,7 +36,7 @@ class DepartmentDeleteControllerTest {
                         new DepartmentController(departmentService)
                 )
                 .setControllerAdvice(
-                        new DepartmentExceptionHandler()
+                        new GlobalExceptionHandler()
                 )
                 .build();
     }
@@ -66,8 +65,8 @@ class DepartmentDeleteControllerTest {
         // Given: 소속 직원이 존재하는 부서
         Long id = 1L;
 
-        doThrow(new IllegalArgumentException(
-                "소속 직원이 존재하는 부서는 삭제할 수 없습니다."
+        doThrow(new BusinessLogicException(
+                ExceptionCode.DEPARTMENT_HAS_EMPLOYEES
         )).when(departmentService).delete(id);
 
         // When: 부서 삭제 API 요청
@@ -75,11 +74,14 @@ class DepartmentDeleteControllerTest {
                 delete("/api/departments/{id}", id)
         );
 
-        // Then: 삭제 제한 응답 확인
+        // Then: 공통 예외 응답 및 삭제 제한 확인
         result.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(
                         "소속 직원이 존재하는 부서는 삭제할 수 없습니다."
-                ));
+                ))
+                .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(departmentService).delete(id);
     }
@@ -90,8 +92,8 @@ class DepartmentDeleteControllerTest {
         // Given: 존재하지 않는 부서 ID
         Long id = 999L;
 
-        doThrow(new NoSuchElementException(
-                "존재하지 않는 부서입니다."
+        doThrow(new BusinessLogicException(
+                ExceptionCode.DEPARTMENT_NOT_FOUND
         )).when(departmentService).delete(id);
 
         // When: 존재하지 않는 부서 삭제 요청
@@ -99,11 +101,14 @@ class DepartmentDeleteControllerTest {
                 delete("/api/departments/{id}", id)
         );
 
-        // Then: 부서 미존재 응답 확인
+        // Then: 공통 예외 응답 및 부서 미존재 확인
         result.andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value(
                         "존재하지 않는 부서입니다."
-                ));
+                ))
+                .andExpect(jsonPath("$.details").doesNotExist());
 
         verify(departmentService).delete(id);
     }
@@ -119,11 +124,14 @@ class DepartmentDeleteControllerTest {
                 delete("/api/departments/{id}", id)
         );
 
-        // Then: 잘못된 요청 응답 확인
+        // Then: 공통 예외 응답 및 잘못된 파라미터 확인
         result.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.timestamp").exists())
+                .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value(
-                        "id의 입력값 형식이 올바르지 않습니다."
-                ));
+                        "요청 파라미터 형식이 올바르지 않습니다."
+                ))
+                .andExpect(jsonPath("$.details").value("id"));
 
         verifyNoInteractions(departmentService);
     }

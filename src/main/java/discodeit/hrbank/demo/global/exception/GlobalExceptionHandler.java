@@ -1,16 +1,17 @@
 package discodeit.hrbank.demo.global.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.NoSuchElementException;
-
-import lombok.extern.slf4j.Slf4j;
+import java.util.stream.Collectors;
 
 @Slf4j
 @RestControllerAdvice
@@ -21,7 +22,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBusinessLogicException(
             BusinessLogicException e
     ) {
-        return build(e.getExceptionCode(), null);
+        ExceptionCode exceptionCode = e.getExceptionCode();
+
+        if (exceptionCode.getStatus().is5xxServerError()) {
+            log.error("서버 내부 오류 발생: {}", exceptionCode.name(), e);
+            return build(exceptionCode, null);
+        }
+
+        return build(exceptionCode, e.getDetails());
     }
 
     // 404: 존재하지 않는 리소스
@@ -45,7 +53,40 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotReadable(
             HttpMessageNotReadableException e
     ) {
+        Throwable cause = e.getCause();
+
+        while (cause != null) {
+            if (cause instanceof BusinessLogicException exception
+                    && exception.getExceptionCode()
+                    == ExceptionCode.INVALID_REQUEST_BODY) {
+                return handleBusinessLogicException(exception);
+            }
+
+            if (cause == cause.getCause()) {
+                break;
+            }
+
+            cause = cause.getCause();
+        }
+
         return build(ExceptionCode.INVALID_REQUEST_BODY, null);
+    }
+
+    // 400: 요청 DTO 유효성 검사 실패
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(
+            MethodArgumentNotValidException e
+    ) {
+        String details = e.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + ": "
+                        + error.getDefaultMessage())
+                .distinct()
+                .sorted()
+                .collect(Collectors.joining(", "));
+
+        return build(ExceptionCode.INVALID_REQUEST, details);
     }
 
     // 400: 데이터베이스 제약 조건 위반

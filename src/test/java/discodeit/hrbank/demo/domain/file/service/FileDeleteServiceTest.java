@@ -1,5 +1,11 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.domain.file.storage.FileStorage;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,16 +18,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.util.NoSuchElementException;
+import java.io.IOException;
 import java.util.Optional;
 import java.util.UUID;
 
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
-import discodeit.hrbank.demo.domain.file.storage.FileStorage;
-import jakarta.validation.Validator;
-
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
@@ -130,9 +131,16 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        )
-                .isInstanceOf(NoSuchElementException.class)
-                .hasMessage("File not found: " + fileId);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                    assertThat(exception.getDetails())
+                            .isEqualTo("fileId: " + fileId);
+                }
+        ).hasMessage("파일을 찾을 수 없습니다.");
 
         verifyNoInteractions(fileStorage);
     }
@@ -143,9 +151,11 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(null)
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Invalid file ID.");
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -159,9 +169,11 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(0L)
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Invalid file ID.");
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -175,9 +187,11 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(-1L)
-        )
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Invalid file ID.");
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.INVALID_FILE_ID)
+        ).hasMessage("유효하지 않은 파일 ID입니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -192,7 +206,7 @@ class FileDeleteServiceTest {
         prepareFile();
 
         doThrow(new DataIntegrityViolationException(
-                "Foreign key constraint violation."
+                "외래키 제약조건 위반"
         ))
                 .when(binaryContentRepository)
                 .flush();
@@ -213,15 +227,24 @@ class FileDeleteServiceTest {
         // Given
         prepareFile();
 
+        IOException cause =
+                new IOException("파일 이동 실패");
+
         when(fileStorage.moveToTrash(storagePath))
-                .thenThrow(new FileStorageException(
-                        "Failed to move file to trash."
+                .thenThrow(new BusinessLogicException(
+                        ExceptionCode.FILE_TRASH_MOVE_FAILED,
+                        cause
                 ));
 
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        ).isInstanceOf(FileStorageException.class);
+        ).isInstanceOfSatisfying(
+                        BusinessLogicException.class,
+                        exception -> assertThat(exception.getExceptionCode())
+                                .isEqualTo(ExceptionCode.FILE_TRASH_MOVE_FAILED)
+                ).hasMessage("파일을 임시 삭제 경로로 이동하는 데 실패했습니다.")
+                .hasCause(cause);
 
         completeTransaction(
                 TransactionSynchronization.STATUS_ROLLED_BACK
@@ -308,7 +331,16 @@ class FileDeleteServiceTest {
         // Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        ).isInstanceOf(NoSuchElementException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> {
+                    assertThat(exception.getExceptionCode())
+                            .isEqualTo(ExceptionCode.FILE_NOT_FOUND);
+
+                    assertThat(exception.getDetails())
+                            .isEqualTo("fileId: " + fileId);
+                }
+        ).hasMessage("파일을 찾을 수 없습니다.");
 
         verify(binaryContentRepository, times(1))
                 .delete(binaryContent);
@@ -327,7 +359,11 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        ).isInstanceOf(IllegalStateException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
+        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -345,7 +381,11 @@ class FileDeleteServiceTest {
         // When & Then
         assertThatThrownBy(
                 () -> fileService.delete(fileId)
-        ).isInstanceOf(IllegalStateException.class);
+        ).isInstanceOfSatisfying(
+                BusinessLogicException.class,
+                exception -> assertThat(exception.getExceptionCode())
+                        .isEqualTo(ExceptionCode.FILE_TRANSACTION_REQUIRED)
+        ).hasMessage("파일 작업에는 쓰기 가능한 트랜잭션이 필요합니다.");
 
         verifyNoInteractions(
                 binaryContentRepository,
@@ -362,8 +402,9 @@ class FileDeleteServiceTest {
         when(fileStorage.moveToTrash(storagePath))
                 .thenReturn(true);
 
-        doThrow(new FileStorageException(
-                "Failed to delete file from trash."
+        doThrow(new BusinessLogicException(
+                ExceptionCode.FILE_TRASH_DELETE_FAILED,
+                new IOException("파일 삭제 실패")
         ))
                 .when(fileStorage)
                 .deleteFromTrash(storagePath);

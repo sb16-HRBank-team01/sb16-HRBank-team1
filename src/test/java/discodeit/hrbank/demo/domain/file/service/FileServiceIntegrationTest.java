@@ -1,5 +1,11 @@
 package discodeit.hrbank.demo.domain.file.service;
 
+import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
+import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
+import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
+import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
+import discodeit.hrbank.demo.global.exception.BusinessLogicException;
+import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,12 +24,6 @@ import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-
-import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
-import discodeit.hrbank.demo.domain.file.dto.FileSaveResponseDto;
-import discodeit.hrbank.demo.domain.file.entity.BinaryContent;
-import discodeit.hrbank.demo.domain.file.exception.FileStorageException;
-import discodeit.hrbank.demo.domain.file.repository.BinaryContentRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -234,7 +234,17 @@ class FileServiceIntegrationTest {
             // When & Then
             assertThatThrownBy(
                     () -> fileService.save(request)
-            ).isInstanceOf(FileStorageException.class);
+            ).isInstanceOfSatisfying(
+                            BusinessLogicException.class,
+                            exception -> {
+                                assertThat(exception.getExceptionCode())
+                                        .isEqualTo(ExceptionCode.FILE_SAVE_FAILED);
+
+                                assertThat(exception.getDetails())
+                                        .isNull();
+                            }
+                    ).hasMessage("파일 저장에 실패했습니다.")
+                    .hasCauseInstanceOf(IOException.class);
 
             assertThat(binaryContentRepository.count())
                     .isEqualTo(beforeCount);
