@@ -1,8 +1,9 @@
 package discodeit.hrbank.demo.global.exception;
 
+import org.springframework.http.HttpStatus;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
@@ -27,9 +28,6 @@ public enum ExceptionCode {
     INVALID_CURSOR(HttpStatus.BAD_REQUEST, "정렬 기준에 맞지 않는 커서입니다."),
     INVALID_CURSOR_PAIR(HttpStatus.BAD_REQUEST, "cursor와 idAfter는 함께 전달해야 합니다."),
     INVALID_ID_AFTER(HttpStatus.BAD_REQUEST, "idAfter는 양수여야 합니다."),
-
-    // 프로필 이미지
-    PROFILE_IMAGE_READ_FAILED(HttpStatus.BAD_REQUEST, "프로필 이미지를 읽을 수 없습니다."),
 
     // 부서 관리
 
