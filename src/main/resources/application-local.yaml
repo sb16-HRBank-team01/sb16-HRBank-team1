@@ -26,4 +26,4 @@ spring:
 
 scheduler:
   backup:
-    rate: 10000
+    rate: PT1H
