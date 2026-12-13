@@ -1,5 +1,7 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import discodeit.hrbank.demo.domain.department.entity.Department;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
@@ -64,7 +66,8 @@ class EmployeeProfileImageServiceTest {
                         fileService,
                         binaryContentRepository,
                         historyService,
-                        historyMapper
+                        historyMapper,
+                        mock(ApplicationEventPublisher.class)
                 );
 
         Department department = mock(Department.class);

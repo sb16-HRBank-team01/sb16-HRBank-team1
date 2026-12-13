@@ -51,7 +51,7 @@ public class EmployeeHistoricalService {
     public List<EmployeeHistoricalState> restoreEmployeesAt(LocalDate targetDate) {
         validateTargetDate(targetDate);
         List<EmployeeHistoricalState> restored = new ArrayList<>();
-        replay(List.of(targetDate), (index, state) -> restored.add(state));
+        replay(List.of(targetDate), ReplayMode.AUDIT, (index, state) -> restored.add(state));
         return List.copyOf(restored);
     }
 
@@ -84,7 +84,7 @@ public class EmployeeHistoricalService {
         long[] totals = new long[sortedDates.size()];
         long[] active = new long[sortedDates.size()];
         long[] resigned = new long[sortedDates.size()];
-        replay(sortedDates, (i, state) -> {
+        replay(sortedDates, ReplayMode.HEADCOUNT, (i, state) -> {
             if (state.hireDate().isAfter(sortedDates.get(i))) {
                 return;
             }
@@ -104,7 +104,10 @@ public class EmployeeHistoricalService {
         return results;
     }
 
-    private void replay(List<LocalDate> dates, BiConsumer<Integer, EmployeeHistoricalState> accept) {
+    // 감사용 복원은 당시 입력값을, 인원 통계는 최종 정정된 입사일을 사용한다.
+    private enum ReplayMode { AUDIT, HEADCOUNT }
+
+    private void replay(List<LocalDate> dates, ReplayMode mode, BiConsumer<Integer, EmployeeHistoricalState> accept) {
         Instant[] cutoffs = dates.stream().map(this::getCutoff).toArray(Instant[]::new);
         Pageable page = PageRequest.of(0, BATCH_SIZE);
         String cursor = null;
@@ -117,9 +120,9 @@ public class EmployeeHistoricalService {
                 var batch = employeeRepository.findStatisticsBatch(cursor, page);
                 for (EmployeeStatisticsProjection employee : batch) {
                     while (next != null && next.type() == ChangeType.DELETED) {
-                        next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, accept);
+                        next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, mode, accept);
                     }
-                    next = replayEmployee(employee.employeeNumber(), employee, next, iterator, cutoffs, accept);
+                    next = replayEmployee(employee.employeeNumber(), employee, next, iterator, cutoffs, mode, accept);
                 }
                 if (batch.size() < BATCH_SIZE) {
                     break;
@@ -127,7 +130,7 @@ public class EmployeeHistoricalService {
                 cursor = batch.get(batch.size() - 1).employeeNumber();
             }
             while (next != null) {
-                next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, accept);
+                next = replayEmployee(next.employeeNumber(), null, next, iterator, cutoffs, mode, accept);
             }
         }
     }
@@ -135,7 +138,7 @@ public class EmployeeHistoricalService {
     private EmployeeHistoryProjection replayEmployee(
             String number, EmployeeStatisticsProjection employee,
             EmployeeHistoryProjection next, Iterator<EmployeeHistoryProjection> iterator,
-            Instant[] cutoffs, BiConsumer<Integer, EmployeeHistoricalState> accept
+            Instant[] cutoffs, ReplayMode mode, BiConsumer<Integer, EmployeeHistoricalState> accept
     ) {
         EmployeeHistoricalState state = null;
         if (employee != null) {
@@ -149,31 +152,33 @@ public class EmployeeHistoricalService {
             while (next != null && number.equals(next.employeeNumber())
                     && !next.createdAt().isBefore(cutoffs[i])) {
                 state = switch (next.type()) {
-                    case CREATED -> null;
-                    case DELETED -> restoreBeforeState(next, null);
+                    case CREATED -> mode == ReplayMode.AUDIT ? null : state;
+                    case DELETED -> restoreBeforeState(next, null, mode);
                     case UPDATED -> {
                         if (state == null) {
                             throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
                         }
-                        yield restoreBeforeState(next, state);
+                        yield restoreBeforeState(next, state, mode);
                     }
                 };
                 next = iterator.hasNext() ? iterator.next() : null;
             }
-            if (state != null && (employee == null || employee.createdAt().isBefore(cutoffs[i]))) {
+            if (state != null && (mode == ReplayMode.HEADCOUNT || employee == null
+                    || employee.createdAt().isBefore(cutoffs[i]))) {
                 accept.accept(i, state);
             }
         }
         return next;
     }
 
-    private EmployeeHistoricalState restoreBeforeState(EmployeeHistoryProjection history, EmployeeHistoricalState currentState) {
+    private EmployeeHistoricalState restoreBeforeState(EmployeeHistoryProjection history,
+                                                       EmployeeHistoricalState currentState, ReplayMode mode) {
         LocalDate hireDate = currentState != null ? currentState.hireDate() : null;
 
         EmployeeStatus status = currentState != null ? currentState.status() : null;
 
         try {
-            if (history.hireDateDiffId() != null) {
+            if (history.hireDateDiffId() != null && (currentState == null || mode == ReplayMode.AUDIT)) {
                 hireDate = history.beforeHireDate() == null ? null : LocalDate.parse(history.beforeHireDate());
             }
             if (history.statusDiffId() != null) {

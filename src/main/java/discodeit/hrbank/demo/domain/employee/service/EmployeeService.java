@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.employee.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
+import discodeit.hrbank.demo.domain.employee.event.EmployeeHireDateChanged;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
@@ -40,6 +42,7 @@ public class EmployeeService {
     private final BinaryContentRepository binaryContentRepository;
     private final HistoryService historyService;
     private final HistoryMapper historyMapper;
+    private final ApplicationEventPublisher events;
 
     public EmployeeResponseDto create(
             EmployeeCreateRequestDto employeeCreateRequestDto,
@@ -68,6 +71,8 @@ public class EmployeeService {
                 employeeCreateRequestDto.memo(),
                 ipAddress
         );
+        events.publishEvent(new EmployeeHireDateChanged(savedEmployee.getEmployeeNumber(),
+                null, savedEmployee.getHireDate(), savedEmployee.getStatus()));
         return employeeMapper.toDto(savedEmployee);
     }
 
@@ -116,6 +121,10 @@ public class EmployeeService {
         employeeRepository.flush();
 
         historyService.recordUpdated(before, employee, request.memo(), ipAddress);
+        if (!employee.getHireDate().equals(before.hireDate())) {
+            events.publishEvent(new EmployeeHireDateChanged(employee.getEmployeeNumber(),
+                    before.hireDate(), employee.getHireDate(), employee.getStatus()));
+        }
 
         return employeeMapper.toDto(employee);
     }
