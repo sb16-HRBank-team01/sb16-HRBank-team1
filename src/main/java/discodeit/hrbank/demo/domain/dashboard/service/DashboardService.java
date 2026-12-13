@@ -7,10 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,7 +26,6 @@ import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepo
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeDistributionProjection;
-import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +38,6 @@ public class DashboardService {
 
     private final EmployeeRepository employeeRepository;
     private final DashboardMapper dashboardMapper;
-    private final EmployeeChangeHistoryRepository employeeChangeHistoryRepository;
     private final DashboardStatisticsRepository dashboardStatisticsRepository;
     private final EmployeeHistoricalService employeeHistoricalService;
 
@@ -102,33 +98,6 @@ public class DashboardService {
                     );
                 })
                 .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public Long countChangeLogs(
-            Instant fromDate,
-            Instant toDate
-    ) {
-        Instant now = Instant.now();
-
-        Instant resolvedFromDate = (fromDate != null)
-                ? fromDate
-                : now.minus(7, ChronoUnit.DAYS);
-
-        Instant resolvedToDate = (toDate != null)
-                ? toDate
-                : now;
-
-        if (resolvedFromDate.isAfter(resolvedToDate)) {
-            throw new BusinessLogicException(
-                    ExceptionCode.INVALID_DATE_TIME_RANGE
-            );
-        }
-
-        return employeeChangeHistoryRepository.countByCreatedAtBetween(
-                resolvedFromDate,
-                resolvedToDate
-        );
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
