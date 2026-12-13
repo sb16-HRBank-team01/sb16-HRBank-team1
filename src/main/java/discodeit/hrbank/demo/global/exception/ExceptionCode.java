@@ -34,7 +34,7 @@ public enum ExceptionCode {
     DEPARTMENT_INVALID_DATE_CURSOR(HttpStatus.BAD_REQUEST, "설립일 cursor는 yyyy-MM-dd 형식이어야 합니다."),
 
     // 수정 이력 관리
-
+    CHANGE_LOG_NOT_FOUND(HttpStatus.NOT_FOUND, "변경 이력을 찾을 수 없습니다."),
     // 데이터 백업
     BACKUP_ALREADY_RUNNING(HttpStatus.CONFLICT, "이미 진행중인 백업이 존재합니다."),
     BACKUP_FILE_CREATE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "백업 파일 생성에 실패했습니다."),

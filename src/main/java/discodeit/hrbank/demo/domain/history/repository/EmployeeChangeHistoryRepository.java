@@ -27,4 +27,12 @@ public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeC
     List<EmployeeChangeHistory> findHistoriesForRestoration(
             @Param("cutoff") Instant cutoff
     );
+
+    @Query("""
+        SELECT h
+        FROM EmployeeChangeHistory h
+        LEFT JOIN FETCH h.diffLogs
+        WHERE h.id = :id
+        """)
+    Optional<EmployeeChangeHistory> findWithDiffLogsById(@Param("id") Long id);
 }
