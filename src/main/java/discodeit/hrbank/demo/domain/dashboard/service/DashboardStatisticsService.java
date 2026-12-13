@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
@@ -101,9 +100,12 @@ public class DashboardStatisticsService {
                                 startDate, today
                         );
 
-        Set<LocalDate> existingDates = existingStatistics.stream()
-                .map(DashboardStatistics::getStatisticsDate)
-                .collect(Collectors.toSet());
+        Map<LocalDate, DashboardStatistics> statisticsMap =
+                existingStatistics.stream()
+                        .collect(Collectors.toMap(
+                                DashboardStatistics::getStatisticsDate,
+                                statistics -> statistics
+                        ));
 
         List<LocalDate> missingDates = new ArrayList<>();
 
@@ -111,69 +113,66 @@ public class DashboardStatisticsService {
              date.isBefore(today);
              date = date.plusDays(1)) {
 
-            if (!existingDates.contains(date)) {
+            if (!statisticsMap.containsKey(date)) {
                 missingDates.add(date);
             }
         }
 
-        LocalDate aggregationStartDate = missingDates.isEmpty()
-                ? today
-                : missingDates.get(0);
+        Optional<LocalDate> latestPastDate =
+                statisticsMap.keySet().stream()
+                        .filter(date -> date.isBefore(today))
+                        .max(LocalDate::compareTo);
+
+        List<LocalDate> targetDates = new ArrayList<>(missingDates);
+
+        latestPastDate.ifPresent(targetDates::add);
+        targetDates.add(today);
 
         Map<LocalDate, EmployeeStatistics> aggregatedStatistics =
-                employeeHistoricalService.aggregateStatisticsBetween(
-                        aggregationStartDate, today
+                employeeHistoricalService.aggregateStatisticsAtDates(
+                        targetDates
                 );
+
+        long totalDepartments = departmentRepository.count();
 
         List<DashboardStatistics> newStatistics = new ArrayList<>();
 
-        for (LocalDate date : missingDates) {
+        for (LocalDate date : targetDates) {
 
             EmployeeStatistics statistics =
                     aggregatedStatistics.get(date);
 
-            newStatistics.add(
-                    new DashboardStatistics(
-                            statistics.totalEmployees(),
-                            statistics.activeEmployees(),
-                            statistics.resignedEmployees(),
-                            null,
-                            date
-                    )
-            );
-        }
+            DashboardStatistics existing = statisticsMap.get(date);
 
-        EmployeeStatistics todayStatistics =
-                aggregatedStatistics.get(today);
+            Long departmentCount = date.equals(today)
+                    ? Long.valueOf(totalDepartments)
+                    : null;
 
-        long totalDepartments = departmentRepository.count();
+            if (existing != null) {
 
-        Optional<DashboardStatistics> existingTodayStatistics =
-                existingStatistics.stream()
-                        .filter(statistics ->
-                                statistics.getStatisticsDate().equals(today))
-                        .findFirst();
+                if (!date.equals(today)) {
+                    departmentCount = existing.getTotalDepartments();
+                }
 
-        if (existingTodayStatistics.isPresent()) {
+                existing.updateStatistics(
+                        statistics.totalEmployees(),
+                        statistics.activeEmployees(),
+                        statistics.resignedEmployees(),
+                        departmentCount
+                );
 
-            existingTodayStatistics.get().updateStatistics(
-                    todayStatistics.totalEmployees(),
-                    todayStatistics.activeEmployees(),
-                    todayStatistics.resignedEmployees(),
-                    totalDepartments
-            );
+            } else {
 
-        } else {
-
-            newStatistics.add(
-                    new DashboardStatistics(
-                            todayStatistics.totalEmployees(),
-                            todayStatistics.activeEmployees(),
-                            todayStatistics.resignedEmployees(),
-                            totalDepartments,
-                            today
-                    )
-            );
+                newStatistics.add(
+                        new DashboardStatistics(
+                                statistics.totalEmployees(),
+                                statistics.activeEmployees(),
+                                statistics.resignedEmployees(),
+                                departmentCount,
+                                date
+                        )
+                );
+            }
         }
 
         if (!newStatistics.isEmpty()) {
