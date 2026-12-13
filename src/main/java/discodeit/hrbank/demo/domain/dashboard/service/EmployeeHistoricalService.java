@@ -12,17 +12,18 @@ import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeHistoricalState;
 import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
 import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.employee.repository.projection.EmployeeStatisticsProjection;
-import discodeit.hrbank.demo.domain.history.entity.DiffLog;
-import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
 import discodeit.hrbank.demo.domain.history.repository.EmployeeChangeHistoryRepository;
+import discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import lombok.RequiredArgsConstructor;
@@ -53,10 +54,9 @@ public class EmployeeHistoricalService {
 
         initializeEmployeeStates(states, registrationDates);
 
-        List<EmployeeChangeHistory> histories = employeeChangeHistoryRepository.findHistoriesForRestoration(cutoff);
-
-        for (EmployeeChangeHistory history : histories) {
-            applyHistory(states, history);
+        try (Stream<EmployeeHistoryProjection> histories =
+                     employeeChangeHistoryRepository.findHistoriesForRestoration(cutoff)) {
+            histories.forEachOrdered(history -> applyHistory(states, history));
         }
 
         return states.values().stream().filter(employee -> isRegisteredBefore(employee.employeeNumber(), registrationDates, cutoff)).toList();
@@ -97,29 +97,22 @@ public class EmployeeHistoricalService {
 
         Instant earliestCutoff = getCutoff(earliestDate);
 
-        List<EmployeeChangeHistory> histories = employeeChangeHistoryRepository.findHistoriesForRestoration(earliestCutoff);
-
         Map<LocalDate, EmployeeStatistics> results = new HashMap<>();
 
-        int historyIndex = 0;
+        try (Stream<EmployeeHistoryProjection> histories =
+                     employeeChangeHistoryRepository.findHistoriesForRestoration(earliestCutoff)) {
+            Iterator<EmployeeHistoryProjection> iterator = histories.iterator();
+            EmployeeHistoryProjection history = iterator.hasNext() ? iterator.next() : null;
 
-        for (LocalDate date : sortedDates) {
-
-            Instant cutoff = getCutoff(date);
-
-            while (historyIndex < histories.size()) {
-
-                EmployeeChangeHistory history = histories.get(historyIndex);
-
-                if (history.getCreatedAt().isBefore(cutoff)) {
-                    break;
+            // 다음 기준일에 필요한 첫 이력을 유지하면서 최신순으로 한 번만 읽는다.
+            for (LocalDate date : sortedDates) {
+                Instant cutoff = getCutoff(date);
+                while (history != null && !history.createdAt().isBefore(cutoff)) {
+                    applyHistory(states, history);
+                    history = iterator.hasNext() ? iterator.next() : null;
                 }
-
-                applyHistory(states, history);
-                historyIndex++;
+                results.put(date, aggregateStatistics(states, registrationDates, date, cutoff));
             }
-
-            results.put(date, aggregateStatistics(states, registrationDates, date, cutoff));
         }
 
         return results;
@@ -182,10 +175,10 @@ public class EmployeeHistoricalService {
         }
     }
 
-    private void applyHistory(Map<String, EmployeeHistoricalState> states, EmployeeChangeHistory history) {
-        String employeeNumber = history.getEmployeeNumber();
+    private void applyHistory(Map<String, EmployeeHistoricalState> states, EmployeeHistoryProjection history) {
+        String employeeNumber = history.employeeNumber();
 
-        switch (history.getType()) {
+        switch (history.type()) {
 
             case CREATED -> states.remove(employeeNumber);
 
@@ -241,27 +234,17 @@ public class EmployeeHistoricalService {
         return registeredAt == null || registeredAt.isBefore(cutoff);
     }
 
-    private EmployeeHistoricalState restoreBeforeState(EmployeeChangeHistory history, EmployeeHistoricalState currentState) {
+    private EmployeeHistoricalState restoreBeforeState(EmployeeHistoryProjection history, EmployeeHistoricalState currentState) {
         LocalDate hireDate = currentState != null ? currentState.hireDate() : null;
 
         EmployeeStatus status = currentState != null ? currentState.status() : null;
 
         try {
-            for (DiffLog diff : history.getDiffLogs()) {
-
-                String beforeValue = diff.getBeforeValue();
-
-                switch (diff.getPropertyName()) {
-
-                    case "hireDate" ->
-                            hireDate = beforeValue != null ? LocalDate.parse(beforeValue) : null;
-
-                    case "status" ->
-                            status = beforeValue != null ? EmployeeStatus.valueOf(beforeValue) : null;
-
-                    default -> {
-                    }
-                }
+            if (history.hireDateDiffId() != null) {
+                hireDate = history.beforeHireDate() == null ? null : LocalDate.parse(history.beforeHireDate());
+            }
+            if (history.statusDiffId() != null) {
+                status = history.beforeStatus() == null ? null : EmployeeStatus.valueOf(history.beforeStatus());
             }
 
         } catch (DateTimeParseException | IllegalArgumentException e) {
@@ -272,7 +255,7 @@ public class EmployeeHistoricalService {
             throw new BusinessLogicException(ExceptionCode.HISTORICAL_DATA_INCOMPLETE);
         }
 
-        return new EmployeeHistoricalState(history.getEmployeeNumber(), hireDate, status);
+        return new EmployeeHistoricalState(history.employeeNumber(), hireDate, status);
     }
 
     private Instant getCutoff(LocalDate targetDate) {
