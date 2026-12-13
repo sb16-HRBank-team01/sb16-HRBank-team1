@@ -39,6 +39,31 @@ class EmployeeHistoricalServiceIntegrationTest {
     private EmployeeChangeHistoryRepository repository;
 
     @Test
+    void restoresMoreThanOneFetchOfDeletedEmployeesWithoutCurrentRows() {
+        jdbc.update("""
+                INSERT INTO employee_change_histories
+                    (type, employee_number, employee_name, ip_address, created_at)
+                SELECT 'DELETED', 'D' || x, 'Kim', '127.0.0.1', ?
+                FROM SYSTEM_RANGE(1, 501)
+                """, DAY.atStartOfDay(SEOUL).toOffsetDateTime());
+        jdbc.update("""
+                INSERT INTO diff_log (ch_id, property_name, before_value)
+                SELECT id, 'hireDate', '2024-01-01' FROM employee_change_histories
+                """);
+        jdbc.update("""
+                INSERT INTO diff_log (ch_id, property_name, before_value)
+                SELECT id, 'status', 'ON_LEAVE' FROM employee_change_histories
+                """);
+
+        LocalDate previous = DAY.minusDays(1);
+        assertThat(service.aggregateStatisticsBetween(previous, DAY))
+                .containsEntry(previous, new EmployeeStatistics(501, 0, 0))
+                .containsEntry(DAY, new EmployeeStatistics(0, 0, 0));
+        assertThat(service.countEmployeesAt(previous)).isEqualTo(501);
+        assertThat(service.restoreEmployeesAt(previous)).hasSize(501);
+    }
+
+    @Test
     void restoresDeletedEmployeeUntilCreationAcrossMultipleCutoffs() {
         event(101, "CREATED", DAY.minusDays(2));
         event(102, "UPDATED", DAY.minusDays(1));

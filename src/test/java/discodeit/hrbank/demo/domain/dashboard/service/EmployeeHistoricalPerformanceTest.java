@@ -17,6 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.LongAccumulator;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -100,6 +103,32 @@ class EmployeeHistoricalPerformanceTest {
                     PG_PORT == null ? "H2" : "PostgreSQL",
                     size, RUNS, elapsed[RUNS / 2], elapsed[0], elapsed[RUNS - 1],
                     allocated[RUNS / 2], Runtime.getRuntime().maxMemory() / 1_048_576);
+            measureHeap(size);
+        }
+    }
+
+    // 시간 측정과 분리한다. JVM 전체 힙의 관측값이며 GC 시점과 H2 데이터도 영향을 준다.
+    private void measureHeap(int size) {
+        var memory = ManagementFactory.getMemoryMXBean();
+        var peak = new LongAccumulator(Long::max, 0);
+        var sampler = Executors.newSingleThreadScheduledExecutor();
+        try {
+            System.gc();
+            long baseline = memory.getHeapMemoryUsage().getUsed();
+            peak.accumulate(baseline);
+            var sampling = sampler.scheduleAtFixedRate(
+                    () -> peak.accumulate(memory.getHeapMemoryUsage().getUsed()),
+                    0, 2, TimeUnit.MILLISECONDS);
+            var result = service.aggregateStatisticsAtDates(MONTH_ENDS);
+            sampling.cancel(false);
+            peak.accumulate(memory.getHeapMemoryUsage().getUsed());
+            verifyCounts(result, size);
+            System.out.printf(Locale.ROOT,
+                    "BENCHMARK db=%s employees=%d baselineMiB=%.1f sampledPeakMiB=%.1f deltaMiB=%.1f%n",
+                    PG_PORT == null ? "H2" : "PostgreSQL", size, baseline / 1_048_576.0,
+                    peak.get() / 1_048_576.0, (peak.get() - baseline) / 1_048_576.0);
+        } finally {
+            sampler.shutdownNow();
         }
     }
 
