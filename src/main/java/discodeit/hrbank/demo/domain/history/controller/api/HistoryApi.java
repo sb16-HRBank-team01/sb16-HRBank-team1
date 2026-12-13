@@ -1,5 +1,6 @@
 package discodeit.hrbank.demo.domain.history.controller.api;
 
+import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import org.springframework.http.ResponseEntity;
 
 import java.time.Instant;
@@ -150,5 +151,35 @@ public interface HistoryApi {
                     )
             )
             Instant toDate
+    );
+
+    @Operation(
+            summary = "직원 정보 수정 이력 상세 조회",
+            description = "직원 정보 수정 이력의 상세 정보를 조회합니다. 변경 상세 내용이 포함됩니다.",
+            operationId = "getChangeLogDiffs"
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "조회 성공"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "이력을 찾을 수 없음",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "서버 오류",
+                    content = @Content(
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            )
+    })
+    ResponseEntity<ChangeLogDetailResponseDto> getChangeLogDiffs(
+            @Parameter(description = "이력 ID", required = true, example = "1")
+            Long id
     );
 }
