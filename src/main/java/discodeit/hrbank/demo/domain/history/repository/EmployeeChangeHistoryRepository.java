@@ -1,14 +1,18 @@
 package discodeit.hrbank.demo.domain.history.repository;
 
+import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import discodeit.hrbank.demo.domain.history.entity.EmployeeChangeHistory;
+import discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection;
+import jakarta.persistence.QueryHint;
 
 public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeChangeHistory, Long>, EmployeeChangeHistoryQueryRepository {
 
@@ -16,15 +20,21 @@ public interface EmployeeChangeHistoryRepository extends JpaRepository<EmployeeC
 
     long countByCreatedAtBetween(Instant fromDate, Instant toDate);
 
-    // 과거 직원 상태 복원을 위한 변경 이력 조회
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FETCH_SIZE, value = "500"))
     @Query("""
-            SELECT DISTINCT h
+            SELECT new discodeit.hrbank.demo.domain.history.repository.projection.EmployeeHistoryProjection(
+                h.id, h.employeeNumber, h.type, h.createdAt,
+                hire.id, hire.beforeValue, statusDiff.id, statusDiff.beforeValue
+            )
             FROM EmployeeChangeHistory h
-            LEFT JOIN FETCH h.diffLogs
+            LEFT JOIN h.diffLogs hire ON hire.propertyName = 'hireDate'
+            LEFT JOIN h.diffLogs statusDiff ON statusDiff.propertyName = 'status'
             WHERE h.createdAt >= :cutoff
-            ORDER BY h.createdAt DESC, h.id DESC
+              AND (h.type <> discodeit.hrbank.demo.domain.history.entity.ChangeType.UPDATED
+                   OR hire.id IS NOT NULL OR statusDiff.id IS NOT NULL)
+            ORDER BY h.employeeNumber ASC, h.createdAt DESC, h.id DESC
             """)
-    List<EmployeeChangeHistory> findHistoriesForRestoration(
+    Stream<EmployeeHistoryProjection> findHistoriesForRestoration(
             @Param("cutoff") Instant cutoff
     );
 }
