@@ -5,7 +5,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.Instant;
 
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;

@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentCreateRequestDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentResponseDto;
 import discodeit.hrbank.demo.domain.department.dto.DepartmentUpdateRequestDto;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
