@@ -1,7 +1,5 @@
 package discodeit.hrbank.demo.domain.employee.controller.api;
 
-import io.swagger.v3.oas.annotations.Parameter;
-
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +20,7 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -79,7 +78,7 @@ public interface EmployeeControllerApi {
             @Valid
             @RequestPart("employee") EmployeeCreateRequestDto employeeCreateRequestDto,
 
-            @RequestPart(value = "profileImage", required = false) MultipartFile profileImage,
+            @RequestPart(value = "profile", required = false) MultipartFile profileImage,
 
             HttpServletRequest request
     );
@@ -188,12 +187,11 @@ public interface EmployeeControllerApi {
             @RequestPart("employee")
             @Valid EmployeeUpdateRequestDto employeeUpdateRequestDto,
 
-            @RequestPart(value = "profileImage", required = false)
+            @RequestPart(value = "profile", required = false)
             MultipartFile profileImage,
 
             HttpServletRequest request
     );
-
 
 
     @Operation(summary = "직원 삭제")
