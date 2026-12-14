@@ -17,7 +17,7 @@ import java.time.LocalDate;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeCreateRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeResponseDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.global.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;

@@ -1,7 +1,7 @@
 package discodeit.hrbank.demo.domain.history.service;
 
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogSearchRequestDto;
