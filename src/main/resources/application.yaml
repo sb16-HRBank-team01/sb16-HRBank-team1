@@ -2,20 +2,22 @@ spring:
   application:
     name: hr-bank
 
-  datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-    driver-class-name: org.postgresql.Driver
+  profiles:
+    default: local
 
   jpa:
     hibernate:
       ddl-auto: none
-    show-sql: true
     open-in-view: false
-    properties:
-      hibernate:
-        format_sql: true
-
+  sql:
+    init:
+      data-locations: [ ]
 server:
   port: 8080
+
+hrbank:
+  file:
+    storage-path: ${FILE_STORAGE_PATH:./storage/files}
+  backup:
+    csv-path: ${BACKUP_CSV_PATH:./.hrbank}
+    log-path: ${BACKUP_LOG_PATH:./.hrbank_log}

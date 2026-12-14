@@ -56,7 +56,7 @@ application-local.yml
 application-prod.yml
 
 # Runtime files (profile images, backup CSV, error logs)
-storage/
+/storage/
 logs/
 *.log
 
@@ -67,3 +67,7 @@ logs/
 # Frontend
 node_modules/
 *.zip
+
+# 백업 데이터 임시 생성 경로
+.hrbank
+.hrbank_log

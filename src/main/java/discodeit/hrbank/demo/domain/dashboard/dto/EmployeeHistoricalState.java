@@ -1,0 +1,14 @@
+package discodeit.hrbank.demo.domain.dashboard.dto;
+
+import discodeit.hrbank.demo.domain.employee.entity.EmployeeStatus;
+import java.time.LocalDate;
+
+public record EmployeeHistoricalState(String employeeNumber, LocalDate hireDate,
+                                      EmployeeStatus status) {
+
+    // 해당 날짜에 집계 대상인지 확인
+    public boolean isCountableAt(LocalDate targetDate) {
+        return !hireDate.isAfter(targetDate) &&
+                (status == EmployeeStatus.ACTIVE || status == EmployeeStatus.ON_LEAVE);
+    }
+}
