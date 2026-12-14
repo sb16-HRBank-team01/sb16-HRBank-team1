@@ -1,8 +1,9 @@
 package discodeit.hrbank.demo.global.exception;
 
+import org.springframework.http.HttpStatus;
+
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 
 @Getter
 @RequiredArgsConstructor
@@ -89,6 +90,9 @@ public enum ExceptionCode {
             HttpStatus.INTERNAL_SERVER_ERROR, "유효하지 않은 파일 저장 경로입니다."), FORBIDDEN_FILE_STORAGE_PATH(
             HttpStatus.INTERNAL_SERVER_ERROR, "허용되지 않는 파일 저장 경로입니다."), PROFILE_IMAGE_READ_FAILED(
             HttpStatus.INTERNAL_SERVER_ERROR, "프로필 이미지를 읽는 데 실패했습니다."),
+    FILE_SIZE_EXCEEDED(HttpStatus.BAD_REQUEST, "업로드 가능한 파일 크기를 초과했습니다."),
+    INVALID_MULTIPART_REQUEST(HttpStatus.BAD_REQUEST, "multipart/form-data 형식의 요청이 필요합니다."),
+    MISSING_REQUEST_PART(HttpStatus.BAD_REQUEST, "필수 요청 항목이 누락되었습니다."),
 
     // 대시보드
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "시작일은 종료일보다 늦을 수 없습니다."), INVALID_DATE_TIME_RANGE(
