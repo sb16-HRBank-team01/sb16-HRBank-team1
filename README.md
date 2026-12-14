@@ -237,109 +237,39 @@ HRBank는 기업의 직원 정보와 부서 정보를 체계적으로 관리하�
 도메인 기반 패키지 구조를 적용하고, 각 도메인 내에서 Controller, Service, Repository, Entity, DTO, Mapper 등의 책임을 구분하였습니다.
 
 ```plaintext
-.
-├── src
-│   ├── main
-│   │   ├── java/discodeit/hrbank/demo
-│   │   │   ├── domain
-│   │   │   │   ├── backup
-│   │   │   │   │   ├── controller
-│   │   │   │   │   │   ├── api
-│   │   │   │   │   │   └── BackupHistoryController.java
-│   │   │   │   │   ├── converter
-│   │   │   │   │   ├── dto
-│   │   │   │   │   ├── entity
-│   │   │   │   │   ├── mapper
-│   │   │   │   │   ├── repository
-│   │   │   │   │   │   └── BackupHistoryQueryRepositoryImpl.java
-│   │   │   │   │   └── service
-│   │   │   │   │       ├── BackupCsvManager.java
-│   │   │   │   │       ├── BackupHistoryService.java
-│   │   │   │   │       └── BackupService.java
-│   │   │   │   ├── dashboard
-│   │   │   │   │   ├── controller
-│   │   │   │   │   │   └── api
-│   │   │   │   │   ├── dto
-│   │   │   │   │   ├── entity
-│   │   │   │   │   ├── initializer
-│   │   │   │   │   ├── mapper
-│   │   │   │   │   ├── repository
-│   │   │   │   │   ├── scheduler
-│   │   │   │   │   │   └── DashboardStatisticsScheduler.java
-│   │   │   │   │   └── service
-│   │   │   │   ├── department
-│   │   │   │   │   ├── controller
-│   │   │   │   │   │   └── api
-│   │   │   │   │   ├── dto
-│   │   │   │   │   ├── entity
-│   │   │   │   │   ├── mapper
-│   │   │   │   │   ├── repository
-│   │   │   │   │   └── service
-│   │   │   │   ├── employee
-│   │   │   │   │   ├── controller
-│   │   │   │   │   │   └── api
-│   │   │   │   │   ├── dto
-│   │   │   │   │   ├── entity
-│   │   │   │   │   ├── event
-│   │   │   │   │   ├── mapper
-│   │   │   │   │   ├── repository
-│   │   │   │   │   │   └── projection
-│   │   │   │   │   └── service
-│   │   │   │   ├── file
-│   │   │   │   │   ├── controller
-│   │   │   │   │   │   └── api
-│   │   │   │   │   ├── dto
-│   │   │   │   │   ├── entity
-│   │   │   │   │   ├── mapper
-│   │   │   │   │   ├── repository
-│   │   │   │   │   ├── service
-│   │   │   │   │   └── storage
-│   │   │   │   │       ├── FileStorage.java
-│   │   │   │   │       └── LocalFileStorage.java
-│   │   │   │   ├── global
-│   │   │   │   │   ├── dto
-│   │   │   │   │   │   └── CursorPageResponseDto.java
-│   │   │   │   │   └── util
-│   │   │   │   │       └── ClientIpExtractor.java
-│   │   │   │   └── history
-│   │   │   │       ├── controller
-│   │   │   │       │   └── api
-│   │   │   │       ├── dto
-│   │   │   │       ├── entity
-│   │   │   │       ├── mapper
-│   │   │   │       ├── repository
-│   │   │   │       │   └── projection
-│   │   │   │       └── service
-│   │   │   ├── global
-│   │   │   │   └── exception
-│   │   │   │       ├── BusinessLogicException.java
-│   │   │   │       ├── ErrorResponse.java
-│   │   │   │       ├── ExceptionCode.java
-│   │   │   │       └── GlobalExceptionHandler.java
-│   │   │   └── DemoApplication.java
-│   │   └── resources
-│   │       ├── static
-│   │       ├── application.yaml
-│   │       ├── application-local.yaml
-│   │       ├── application-prod.yaml
-│   │       ├── schema.sql
-│   │       └── data.sql
-│   └── test/java/discodeit/hrbank/demo
-│       ├── domain
-│       │   ├── backup
-│       │   ├── dashboard
-│       │   ├── department
-│       │   ├── employee
-│       │   ├── file
-│       │   └── history
-│       └── DemoApplicationTests.java
-├── gradle/wrapper
-├── build.gradle
-├── settings.gradle
+sb16-HRBank-team1
+├── docs/                              # 프로젝트 관련 문서
+├── gradle/                            # Gradle Wrapper
+├── src/
+│   ├── main/
+│   │   ├── java/discodeit/hrbank/demo/
+│   │   │   ├── DemoApplication.java   # 애플리케이션 실행
+│   │   │   ├── domain/
+│   │   │   │   ├── backup/            # 데이터 백업 및 백업 이력 관리
+│   │   │   │   ├── dashboard/         # 직원 현황 및 통계 관리
+│   │   │   │   ├── department/        # 부서 관리
+│   │   │   │   ├── employee/          # 직원 관리
+│   │   │   │   ├── file/              # 파일 저장 및 다운로드
+│   │   │   │   ├── history/           # 직원 정보 변경 이력 관리
+│   │   │   │   └── global/            # 공통 DTO 및 유틸리티
+│   │   │   └── global/
+│   │   │       └── exception/         # 전역 예외 처리
+│   │   └── resources/
+│   │       ├── static/                # 프론트엔드 정적 리소스
+│   │       ├── application.yaml       # 공통 환경 설정
+│   │       ├── application-local.yaml # 로컬 환경 설정
+│   │       ├── application-prod.yaml  # 운영 환경 설정
+│   │       ├── schema.sql             # 데이터베이스 스키마
+│   │       └── data.sql               # 초기 데이터
+│   └── test/                          # 단위 및 통합 테스트
+├── .java-version                      # Java 버전 설정
+├── .gitignore
+├── build.gradle                       # 의존성 및 빌드 설정
+├── settings.gradle                    # 프로젝트 설정
 ├── gradlew
 ├── gradlew.bat
-├── .gitignore
 └── README.md
+
 ```
 
 ---
