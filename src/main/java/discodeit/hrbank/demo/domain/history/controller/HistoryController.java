@@ -1,6 +1,6 @@
 package discodeit.hrbank.demo.domain.history.controller;
 
-import discodeit.hrbank.demo.domain.global.dto.CursorPageResponseDto;
+import discodeit.hrbank.demo.global.dto.CursorPageResponseDto;
 import discodeit.hrbank.demo.domain.history.controller.api.HistoryApi;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogDetailResponseDto;
 import discodeit.hrbank.demo.domain.history.dto.ChangeLogResponseDto;

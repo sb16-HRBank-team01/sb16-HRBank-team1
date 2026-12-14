@@ -7,7 +7,7 @@ import discodeit.hrbank.demo.domain.backup.dto.CursorPageResponseBackupDto;
 import discodeit.hrbank.demo.domain.backup.entity.BackupHistoryStatus;
 import discodeit.hrbank.demo.domain.backup.service.BackupHistoryService;
 import discodeit.hrbank.demo.domain.backup.service.BackupService;
-import discodeit.hrbank.demo.domain.global.util.ClientIpExtractor;
+import discodeit.hrbank.demo.global.util.ClientIpExtractor;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import jakarta.servlet.http.HttpServletRequest;

@@ -1,4 +1,4 @@
-package discodeit.hrbank.demo.domain.global.util;
+package discodeit.hrbank.demo.global.util;
 
 import jakarta.servlet.http.HttpServletRequest;
 
