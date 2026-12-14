@@ -1,17 +1,25 @@
 package discodeit.hrbank.demo.global.exception;
 
-import java.util.NoSuchElementException;
-import java.util.stream.Collectors;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.util.unit.DataSize;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
+
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @RestControllerAdvice
@@ -29,6 +37,30 @@ public class GlobalExceptionHandler {
 
         return build(exceptionCode, e.getDetails());
     }
+
+    // 파일(Multipart) 예외 처리 시작
+    @Value("${spring.servlet.multipart.max-file-size:1MB}")
+    private DataSize maxFileSize;
+
+    // 400: 업로드 파일 크기 초과
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        return build(ExceptionCode.FILE_SIZE_EXCEEDED,
+                "파일은 최대 " + maxFileSize.toMegabytes() + "MB까지 업로드할 수 있습니다.");
+    }
+
+    // 400: multipart 파트 누락 (예: employee 파트 없음)
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException e) {
+        return build(ExceptionCode.MISSING_REQUEST_PART, e.getRequestPartName());
+    }
+
+    // 400: multipart가 아닌 요청 / 깨진 multipart 요청
+    @ExceptionHandler({HttpMediaTypeNotSupportedException.class, MultipartException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidMultipart(Exception e) {
+        return build(ExceptionCode.INVALID_MULTIPART_REQUEST, null);
+    }
+    // 파일(Multipart) 예외 처리 끝
 
     // 404: 존재하지 않는 리소스
     @ExceptionHandler(NoSuchElementException.class)
