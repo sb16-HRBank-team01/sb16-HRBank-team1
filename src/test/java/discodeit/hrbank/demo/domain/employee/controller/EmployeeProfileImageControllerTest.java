@@ -250,7 +250,7 @@ class EmployeeProfileImageControllerTest {
     }
 
     private MockMultipartFile createUnreadableProfileImage() {
-        return new MockMultipartFile("profileImage", "profile.png", MediaType.IMAGE_PNG_VALUE,
+        return new MockMultipartFile("profile", "profile.png", MediaType.IMAGE_PNG_VALUE,
                 new byte[]{1, 2, 3}) {
             @Override
             public byte[] getBytes() throws IOException {
