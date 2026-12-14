@@ -12,8 +12,15 @@ spring:
   sql:
     init:
       data-locations: [ ]
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
 server:
   port: 8080
+  tomcat:
+    max-swallow-size: -1
 
 hrbank:
   file:
