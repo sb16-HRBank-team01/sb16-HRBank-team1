@@ -828,4 +828,4 @@ sb16-HRBank-team1
 
 ### 시연 영상
 
-(https://drive.google.com/file/d/1fBy6ed383Ad8K4OLWdtfIROpIsjQ66x1/view?usp=sharing)
+[시연 영상 링크](https://drive.google.com/file/d/1IscTBZ5euBlxkFT3TV6G0m5Z71uppSUd/view?usp=drive_link)
