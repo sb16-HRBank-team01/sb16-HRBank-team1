@@ -72,7 +72,7 @@ class EmployeeStatisticsBatchTest {
     }
 
     @Test
-    void mergesDeletedEmployeesAndUpdatesAcrossPageBoundary() {
+    void excludesDeletedEmployeesAndReplaysUpdatesAcrossPageBoundary() {
         insertEmployees(1000);
         var numbers = IntStream.rangeClosed(1, 1000).mapToObj(i -> "E" + i).sorted().toList();
         String last = numbers.get(499);
@@ -99,9 +99,9 @@ class EmployeeStatisticsBatchTest {
         LocalDate before = LocalDate.of(2025, 1, 31);
         LocalDate after = before.plusDays(1);
         assertThat(history.aggregateStatisticsAtDates(List.of(before, after, before))).hasSize(2)
-                .containsEntry(before, new EmployeeStatistics(1003, 1003, 0))
+                .containsEntry(before, new EmployeeStatistics(1000, 1000, 0))
                 .containsEntry(after, new EmployeeStatistics(1000, 998, 2));
-        assertThat(history.countEmployeesAt(before)).isEqualTo(1003);
+        assertThat(history.countEmployeesAt(before)).isEqualTo(1000);
         assertThat(history.countEmployeesAt(after)).isEqualTo(998);
     }
 

@@ -78,7 +78,7 @@ class DashboardStatisticsServiceTest {
     void refreshUpdatesYesterdayWithoutOverwritingDepartmentCount() {
         LocalDate yesterday = today.minusDays(1);
         DashboardStatistics existing = new DashboardStatistics(5L, 5L, 0L, 2L, yesterday);
-        when(repository.findByStatisticsDate(yesterday)).thenReturn(Optional.of(existing));
+        when(repository.findForUpdate(yesterday)).thenReturn(Optional.of(existing));
         when(history.aggregateStatisticsBetween(yesterday, yesterday)).thenReturn(
                 Map.of(yesterday, new EmployeeStatistics(6, 3, 1)));
 

@@ -146,6 +146,14 @@ public class EmployeeHistoricalService {
                                                      Iterator<EmployeeHistoryProjection> iterator,
                                                      Instant[] cutoffs, ReplayMode mode,
                                                      BiConsumer<Integer, EmployeeHistoricalState> accept) {
+        // Deleted records are only needed when reconstructing an audit snapshot.
+        if (employee == null && mode == ReplayMode.HEADCOUNT) {
+            while (next != null && number.equals(next.employeeNumber())) {
+                next = iterator.hasNext() ? iterator.next() : null;
+            }
+            return next;
+        }
+
         EmployeeHistoricalState state = null;
         if (employee != null) {
             if (employee.createdAt() == null || employee.hireDate() == null ||

@@ -54,14 +54,14 @@ class EmployeeHistoricalServiceIntegrationTest {
 
         LocalDate previous = DAY.minusDays(1);
         assertThat(service.aggregateStatisticsBetween(previous, DAY)).containsEntry(previous,
-                        new EmployeeStatistics(501, 0, 0))
+                        new EmployeeStatistics(0, 0, 0))
                 .containsEntry(DAY, new EmployeeStatistics(0, 0, 0));
-        assertThat(service.countEmployeesAt(previous)).isEqualTo(501);
+        assertThat(service.countEmployeesAt(previous)).isZero();
         assertThat(service.restoreEmployeesAt(previous)).hasSize(501);
     }
 
     @Test
-    void countsDeletedEmployeeFromHireDateButPreservesAuditRegistrationDate() {
+    void excludesDeletedEmployeeFromHeadcountButPreservesAuditHistory() {
         event(101, "CREATED", DAY.minusDays(2));
         event(102, "UPDATED", DAY.minusDays(1));
         diff(102, "status", "ACTIVE");
@@ -72,13 +72,12 @@ class EmployeeHistoricalServiceIntegrationTest {
         var counts = service.aggregateStatisticsAtDates(
                 List.of(DAY.minusDays(2), DAY, DAY.minusDays(3), DAY.minusDays(1)));
 
-        assertThat(counts).containsEntry(DAY, new EmployeeStatistics(0, 0, 0))
-                .containsEntry(DAY.minusDays(1), new EmployeeStatistics(1, 0, 0))
-                .containsEntry(DAY.minusDays(2), new EmployeeStatistics(1, 1, 0))
-                .containsEntry(DAY.minusDays(3), new EmployeeStatistics(1, 1, 0));
+        assertThat(counts).hasSize(4);
+        assertThat(counts.values()).containsOnly(new EmployeeStatistics(0, 0, 0));
+        assertThat(service.restoreEmployeesAt(DAY.minusDays(1))).hasSize(1);
         assertThat(service.restoreEmployeesAt(DAY.minusDays(3))).isEmpty();
         assertThat(service.countEmployeesAt(LocalDate.of(2024, 12, 31))).isZero();
-        assertThat(service.countEmployeesAt(LocalDate.of(2025, 1, 1))).isOne();
+        assertThat(service.countEmployeesAt(LocalDate.of(2025, 1, 1))).isZero();
     }
 
     @Test
