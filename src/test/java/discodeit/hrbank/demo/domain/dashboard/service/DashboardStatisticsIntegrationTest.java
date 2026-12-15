@@ -16,11 +16,14 @@ import discodeit.hrbank.demo.domain.history.service.HistoryService;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Transactional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(properties = {
@@ -46,6 +49,87 @@ class DashboardStatisticsIntegrationTest {
     private HistoryService history;
     @Autowired
     private EmployeeService employees;
+
+    @Test
+    void scheduledRefreshWaitsForEmployeeRollback() throws Exception {
+        createEmployee(today);
+        assertStored(1, 1, 0);
+        var refresh = CompletableFuture.supplyAsync(() -> statistics.refreshStatistics(today));
+        try {
+            org.junit.jupiter.api.Assertions.assertThrows(TimeoutException.class,
+                    () -> refresh.get(150, TimeUnit.MILLISECONDS));
+        } finally {
+            TestTransaction.flagForRollback();
+            TestTransaction.end();
+        }
+        assertThat(refresh.get(5, TimeUnit.SECONDS).getTotalEmployees()).isZero();
+    }
+
+    @Test
+    void deletedEmployeeDoesNotOffsetBackdatedHireEvenAfterRebuildingStatistics() {
+        LocalDate first = today.minusDays(5);
+        LocalDate target = today.minusDays(2);
+        long id = createEmployee(first);
+        moveHistoryTo(ChangeType.CREATED, first);
+        correctHireDate(id, first, EmployeeStatus.RESIGNED);
+        moveHistoryTo(ChangeType.UPDATED, target);
+        statistics.initializeStatistics(first, today);
+        flushAndClear();
+        assertThat(countOn(target.minusDays(1))).isOne();
+        assertThat(countOn(target)).isZero();
+
+        employees.delete(id, "test", "127.0.0.1");
+        flushAndClear();
+        assertThat(countOn(target.minusDays(1))).isZero();
+        assertThat(repository.findByStatisticsDate(target).orElseThrow().getResignedEmployees())
+                .isZero();
+        Department department = em.createQuery("select d from Department d", Department.class)
+                .getSingleResult();
+        var request = new EmployeeCreateRequestDto("Test", "new@example.com", department.getId(),
+                "Developer", target.plusDays(1), null);
+        long replacement = employees.create(request, null, "127.0.0.1").id();
+        correctHireDate(replacement, target, null);
+        var expected = new EmployeeTrendDto(target, 1, 1, 0.0);
+        assertThat(dashboard.getEmployeeTrend(target, target, "day")).containsExactly(expected);
+        statistics.initializeStatistics(first, today);
+        flushAndClear();
+        assertThat(dashboard.getEmployeeTrend(target, target, "day")).containsExactly(expected);
+    }
+
+    @Test
+    void currentRowTracksChangesBeforeSchedulerRuns() {
+        repository.findByStatisticsDate(today).ifPresent(repository::delete);
+        flushAndClear();
+        long id = createEmployee(today.minusDays(1));
+        assertStored(1, 1, 0);
+        for (String unit : new String[]{"day", "week", "month", "quarter", "year"}) {
+            var trend = dashboard.getEmployeeTrend(today.minusDays(1), today, unit);
+            assertThat(trend.get(trend.size() - 1).count()).as(unit).isOne();
+        }
+        correctHireDate(id, today, null);
+        assertThat(countOn(today.minusDays(1))).isZero();
+        assertStored(1, 1, 0);
+        correctHireDate(id, today, EmployeeStatus.ON_LEAVE);
+        assertStored(1, 0, 0);
+        correctHireDate(id, today, EmployeeStatus.RESIGNED);
+        assertStored(1, 0, 1);
+        statistics.refreshStatistics(today);
+        assertStored(1, 0, 1);
+        correctHireDate(id, today.plusDays(1), EmployeeStatus.ACTIVE);
+        assertStored(0, 0, 0);
+        correctHireDate(id, today, null);
+        assertStored(1, 1, 0);
+        employees.delete(id, "test", "127.0.0.1");
+        assertStored(0, 0, 0);
+    }
+
+    private void assertStored(long total, long active, long resigned) {
+        flushAndClear();
+        var row = repository.findByStatisticsDate(today).orElseThrow();
+        assertThat(row.getTotalEmployees()).isEqualTo(total);
+        assertThat(row.getActiveEmployees()).isEqualTo(active);
+        assertThat(row.getResignedEmployees()).isEqualTo(resigned);
+    }
 
     @Test
     void backdatedHireChangesStoredMonthEndsAndSurvivesRestart() {
