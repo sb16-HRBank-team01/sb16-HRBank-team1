@@ -824,7 +824,7 @@ sb16-HRBank-team1
 
 ### 발표 자료
 
-<!-- PPT 또는 PDF 링크 첨부 -->
+https://canva.link/riu5b3w56vgshck
 
 ### 시연 영상
 
