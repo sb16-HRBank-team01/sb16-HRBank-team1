@@ -24,9 +24,10 @@ public class HireDateStatisticsListener {
     public void onHireDateChanged(EmployeeHireDateChanged event) {
         LocalDate today = LocalDate.now(SEOUL);
         LocalDate before = event.previousHireDate() == null ? today : event.previousHireDate();
-        boolean earlier = event.hireDate().isBefore(before);
-        LocalDate start = earlier ? event.hireDate() : before;
-        LocalDate end = earlier ? before : event.hireDate();
+        LocalDate after = event.hireDate() == null ? today : event.hireDate();
+        boolean earlier = after.isBefore(before);
+        LocalDate start = earlier ? after : before;
+        LocalDate end = earlier ? before : after;
         if (end.isAfter(today)) {
             end = today;
         }

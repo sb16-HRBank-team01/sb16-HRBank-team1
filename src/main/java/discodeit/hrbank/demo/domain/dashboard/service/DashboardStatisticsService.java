@@ -4,6 +4,7 @@ import discodeit.hrbank.demo.domain.dashboard.dto.EmployeeStatistics;
 import discodeit.hrbank.demo.domain.dashboard.entity.DashboardStatistics;
 import discodeit.hrbank.demo.domain.dashboard.repository.DashboardStatisticsRepository;
 import discodeit.hrbank.demo.domain.department.repository.DepartmentRepository;
+import discodeit.hrbank.demo.domain.employee.event.EmployeeStatisticsChanged;
 import discodeit.hrbank.demo.global.exception.BusinessLogicException;
 import discodeit.hrbank.demo.global.exception.ExceptionCode;
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,21 +30,37 @@ public class DashboardStatisticsService {
     private final EmployeeHistoricalService employeeHistoricalService;
     private final DepartmentRepository departmentRepository;
 
-    @Transactional(isolation = Isolation.REPEATABLE_READ)
-    public DashboardStatistics refreshStatistics(LocalDate statisticsDate) {
+    @EventListener
+    @Transactional
+    public void onEmployeeStatisticsChanged(EmployeeStatisticsChanged event) {
+        refreshToday(LocalDate.now(SEOUL));
+    }
 
+    // Serialize employee changes and scheduled refreshes before reading current counts.
+    private DashboardStatistics refreshToday(LocalDate today) {
+        DashboardStatistics row = dashboardStatisticsRepository.findForUpdate(today)
+                .orElseGet(() -> {
+                    dashboardStatisticsRepository.ensureDailyRow(today);
+                    return dashboardStatisticsRepository.findForUpdate(today).orElseThrow();
+                });
+        EmployeeStatistics counts = dashboardStatisticsRepository.aggregateCurrentEmployees(today);
+        row.updateStatistics(counts.totalEmployees(), counts.activeEmployees(),
+                counts.resignedEmployees(), departmentRepository.count());
+        return row;
+    }
+
+    @Transactional
+    public DashboardStatistics refreshStatistics(LocalDate statisticsDate) {
+        if (LocalDate.now(SEOUL).equals(statisticsDate)) {
+            return refreshToday(statisticsDate);
+        }
+
+        Optional<DashboardStatistics> existingStatistics = dashboardStatisticsRepository.findForUpdate(
+                statisticsDate);
         EmployeeStatistics employeeStatistics = employeeHistoricalService.aggregateStatisticsBetween(
                 statisticsDate, statisticsDate).get(statisticsDate);
-
-        Optional<DashboardStatistics> existingStatistics = dashboardStatisticsRepository.findByStatisticsDate(
-                statisticsDate);
-
         Long totalDepartments = existingStatistics.map(DashboardStatistics::getTotalDepartments)
                 .orElse(null);
-
-        if (statisticsDate.equals(LocalDate.now(SEOUL))) {
-            totalDepartments = departmentRepository.count();
-        }
 
         if (existingStatistics.isPresent()) {
 
@@ -79,8 +97,14 @@ public class DashboardStatisticsService {
                 .collect(Collectors.toMap(DashboardStatistics::getStatisticsDate,
                         statistics -> statistics));
 
-        // 등록일 기준으로 이미 저장된 통계도 한 번의 배치 순회로 보정한다.
-        List<LocalDate> targetDates = startDate.datesUntil(today.plusDays(1)).toList();
+        // 초기화 범위보다 오래된 행도 삭제된 직원이 남지 않도록 재집계한다.
+        List<LocalDate> targetDates = new ArrayList<>();
+        for (DashboardStatistics row : dashboardStatisticsRepository
+                .findByStatisticsDateBeforeOrderByStatisticsDateAsc(startDate)) {
+            statisticsMap.put(row.getStatisticsDate(), row);
+            targetDates.add(row.getStatisticsDate());
+        }
+        startDate.datesUntil(today.plusDays(1)).forEach(targetDates::add);
         int missingDays = 0;
 
         Map<LocalDate, EmployeeStatistics> aggregatedStatistics = employeeHistoricalService.aggregateStatisticsAtDates(

@@ -9,6 +9,7 @@ import discodeit.hrbank.demo.domain.employee.dto.EmployeeSearchRequestDto;
 import discodeit.hrbank.demo.domain.employee.dto.EmployeeUpdateRequestDto;
 import discodeit.hrbank.demo.domain.employee.entity.Employee;
 import discodeit.hrbank.demo.domain.employee.event.EmployeeHireDateChanged;
+import discodeit.hrbank.demo.domain.employee.event.EmployeeStatisticsChanged;
 import discodeit.hrbank.demo.domain.employee.mapper.EmployeeMapper;
 import discodeit.hrbank.demo.domain.employee.repository.EmployeeRepository;
 import discodeit.hrbank.demo.domain.file.dto.FileSaveRequestDto;
@@ -60,6 +61,7 @@ public class EmployeeService {
         historyService.recordCreated(savedEmployee, employeeCreateRequestDto.memo(), ipAddress);
         events.publishEvent(new EmployeeHireDateChanged(savedEmployee.getEmployeeNumber(), null,
                 savedEmployee.getHireDate(), savedEmployee.getStatus()));
+        events.publishEvent(new EmployeeStatisticsChanged());
         return employeeMapper.toDto(savedEmployee);
     }
 
@@ -100,10 +102,14 @@ public class EmployeeService {
         employeeRepository.flush();
 
         historyService.recordUpdated(before, employee, request.memo(), ipAddress);
-        if (!employee.getHireDate().equals(before.hireDate())) {
+        boolean hireDateChanged = !employee.getHireDate().equals(before.hireDate());
+        if (hireDateChanged) {
             events.publishEvent(
                     new EmployeeHireDateChanged(employee.getEmployeeNumber(), before.hireDate(),
                             employee.getHireDate(), employee.getStatus()));
+        }
+        if (hireDateChanged || !employee.getStatus().name().equals(before.status())) {
+            events.publishEvent(new EmployeeStatisticsChanged());
         }
 
         return employeeMapper.toDto(employee);
@@ -158,6 +164,9 @@ public class EmployeeService {
 
         employeeRepository.delete(employee);
         employeeRepository.flush();
+        events.publishEvent(new EmployeeHireDateChanged(employee.getEmployeeNumber(),
+                employee.getHireDate(), null, employee.getStatus()));
+        events.publishEvent(new EmployeeStatisticsChanged());
 
         if (profileImageId != null) {
             fileService.delete(profileImageId);
